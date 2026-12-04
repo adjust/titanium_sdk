@@ -1,398 +1,934 @@
-## Summary
+# Adjust SDK for Titanium
 
-This is the Titanium SDK of Adjust™. You can read more about Adjust™ at [adjust.com].
+This is the [Adjust](https://adjust.com)™ SDK for Titanium. It lets you measure attribution, events, and much more in your Titanium app. You can check out how to use it in the [example app](example).
+
+If you're updating from the SDK v4, follow the [migration guide](MIGRATION.md).
 
 ## Table of contents
 
-* [Example app](#example-app)
-* [Basic integration](#basic-integration)
-   * [Get the SDK](#sdk-get)
-   * [Add the SDK to your project](#sdk-add)
-   * [Integrate the SDK into your app](#sdk-integrate)
-      * [Session tracking on Android](#sdk-android-session-tracking)
-   * [Adjust logging](#sdk-logging)
-   * [Adjust project settings](#adjust-project-settings)
-      * [Android permissions](#android-permissions)
-      * [Google Play Services](#android-gps)
-      * [Proguard settings](#android-proguard)
-      * [Install referrer](#android-referrer)
-         * [Google Play Referrer API](#android-referrer-gpr-api)
-         * [Google Play Store intent](#android-referrer-gps-intent)
-         * [Huawei Referrer API](#android-huawei-referrer-api)
-      * [iOS frameworks](#ios-frameworks)
-* [Additional features](#additional-features)
-   * [AppTrackingTransparency framework](#att-framework)
-      * [App-tracking authorisation wrapper](#ata-wrapper)
-   * [SKAdNetwork framework](#skadn-framework)
-   * [Event tracking](#event-tracking)
-      * [Revenue tracking](#revenue-tracking)
-      * [Revenue deduplication](#revenue-deduplication)
-      * [Callback parameters](#callback-parameters)
-      * [Partner parameters](#partner-parameters)
-      * [Callback identifier](#callback-id)
-   * [Subscription tracking](#subscription-tracking)
-   * [Session parameters](#session-parameters)
-      * [Session callback parameters](#session-callback-parameters)
-      * [Session partner parameters](#session-partner-parameters)
-      * [Delay start](#delay-start)
-   * [Attribution callback](#attribution-callback)
-   * [Session and event callbacks](#session-event-callbacks)
-   * [Disable tracking](#disable-tracking)
-   * [Offline mode](#offline-mode)
-   * [Event buffering](#event-buffering)
-   * [GDPR right to be forgotten](#gdpr-forget-me)
-   * [Disable third-party sharing](#disable-third-party-sharing)
-   * [SDK signature](#sdk-signature)
-   * [Background tracking](#background-tracking)
-   * [Device IDs](#device-ids)
-      * [iOS advertising identifier](#di-idfa)
-      * [Google Play Services advertising identifier](#di-gps-adid)
-      * [Amazon advertising identifier](#di-fire-adid)
-      * [Adjust device identifier](#di-adid)
-   * [Set external device ID](#set-external-device-id)
-   * [User attribution](#user-attribution)
-   * [Push token](#push-token)
-   * [Pre-installed trackers](#pre-installed-trackers)
-   * [Deeplinking](#deeplinking)
-      * [Standard deeplinking scenario](#deeplinking-standard)
-      * [Deeplinking on iOS 8 and earlier](#deeplinking-ios-old)
-      * [Deeplinking on iOS 9 and later](#deeplinking-ios-new)
-      * [Deeplinking on Android](#deeplinking-android)
-      * [Deferred deeplinking scenario](#deeplinking-deferred)
-      * [Reattribution via deeplinks](#deeplinking-reattribution)
-* [Troubleshooting](#troubleshooting)
-   * [I'm seeing the "The Google Play services resources were not found" error](#ts-gps-resources-not-found)
+* [Integration guide](#page-integration)
+   * [Add the SDK to your project](#add-the-sdk-to-your-project)
+   * [Set up Android devices](#set-up-android-devices)
+   * [Add iOS frameworks](#add-ios-frameworks)
+   * [Set up SDK Signature](#set-up-sdk-signature)
+   * [Initialize the Adjust SDK](#initialize-the-adjust-sdk)
+   * [Build your app](#build-your-app)
+   * [Test your integration](#test-your-integration)
+* [Configuration](#page-configuration)
+   * [Instantiate your config object](#instantiate-your-config-object)
+   * [Read-only configuration](#readonly-configuration)
+   * [Dynamic configuration](#dynamic-configuration)
+* [Get attribution information](#page-attribution)
+   * [AdjustAttribution class properties](#adjustattribution-class-properties)
+   * [Trigger a function when attribution changes](#trigger-a-function-when-attribution-changes)
+   * [Get current attribution information](#get-current-attribution-information)
+   * [Get current attribution information with timeout](#get-current-attribution-information-timeout)
+* [Set up callbacks](#page-callbacks)
+   * [Session callbacks](#session-callbacks)
+   * [Event callbacks](#event-callbacks)
+* [Send event information](#page-events)
+   * [Instantiate an AdjustEvent object](#instantiate-an-adjustevent-object)
+   * [Send an event](#send-an-event)
+   * [Record event revenue](#record-event-revenue)
+   * [Deduplicate revenue events](#deduplicate-revenue-events)
+   * [Add callback parameters](#add-callback-parameters)
+   * [Add partner parameters](#add-partner-parameters)
+   * [Add a callback identifier](#add-a-callback-identifier)
+* [Global parameters](#page-session-parameters)
+   * [Global callback parameters](#global-callback-parameters)
+   * [Global partner parameters](#global-partner-parameters)
+* [Deep linking](#page-deep-links)
+   * [Set up deep linking](#set-up-deep-linking)
+   * [Deferred deep linking](#deferred-deep-linking)
+   * [Reattribution via deep links](#reattribution-via-deep-links)
+   * [Enable LinkMe](#enable-linkme)
+   * [Handling Deeplinks with Referrer](#handling-deeplinks-with-referrer)
+* [Resolve short branded links](#page-short-links)
+   * [Set up deep linking in the Adjust SDK](#set-up-deep-linking-in-the-adjust-sdk)
+   * [Set up the Adjust SDK to resolve short links](#set-up-the-adjust-sdk-to-resolve-short-links)
+* [Get device information](#page-device-info)
+   * [Adjust device identifier](#adjust-device-identifier)
+   * [Adjust device identifier with timeout](#adjust-device-identifier-timeout)
+   * [ID For Advertisers](#id-for-advertisers)
+   * [ID For Vendors](#id-for-vendors)
+   * [Google Play Services Advertising ID](#google-play-services-advertising-id)
+   * [Amazon Advertiser ID](#amazon-advertiser-id)
+* [Set up privacy features](#page-privacy)
+   * [Send erasure request](#send-erasure-request)
+   * [Third-party sharing for specific users](#third-party-sharing-for-specific-users)
+   * [Data residency](#data-residency)
+   * [Consent measurement for specific users](#consent-measurement-for-specific-users)
+   * [COPPA compliance](#coppa-compliance)
+   * [Play Store Kids Apps (Android only)](#play-store-kids-apps-android-only)
+   * [Disable device IDs reading](#disable-device-ids-reading)
+* [Set up App Tracking Transparency](#page-att)
+   * [Authorization statuses](#authorization-statuses)
+   * [ATT authorization wrapper](#att-authorization-wrapper)
+   * [Get current authorization status](#get-current-authorization-status)
+   * [Custom prompt timing](#custom-prompt-timing)
+   * [Disable the usage of App Tracking Transparency](#disable-att-framework)
+* [Set up SKAdNetwork and conversion values](#page-skad)
+   * [Disable SKAdNetwork communication](#disable-skadnetwork-communication)
+   * [Update conversion values](#update-conversion-values)
+   * [Listen for changes to conversion values](#listen-for-changes-to-conversion-values)
+   * [Set up direct install postbacks](#set-up-direct-install-postbacks)
+* [Record ad revenue information](#page-ad-revenue)
+   * [Instantiate an AdjustAdRevenue object](#instantiate-an-adjustadrevenue-object)
+   * [Send ad revenue](#send-ad-revenue)
+   * [Record ad revenue amount](#record-ad-revenue-amount)
+   * [Record ad campaign details](#record-ad-campaign-details)
+   * [Add callback parameters](#ad-revenue-add-callback-parameters)
+   * [Add partner parameters](#ad-revenue-add-partner-parameters)
+   * [Example](#ad-revenue-example)
+* [Send subscription information](#page-subscriptions)
+   * [1. Instantiate a subscription object](#instantiate-a-subscription-object)
+   * [2. Record subscription information](#record-subscription-information)
+* [Send preinstalled app activity](#page-preinstalled)
+   * [Default link token](#default-link-token)
+* [First session delay](#page-first-session-delay)
+   * [When and Why to Use First Session Delay](#when-to-use-first-session-delay)
+   * [Enabling First Session Delay](#enabling-first-session-delay)
+   * [Configuration changing while on delay](#configuration-changing-on-delay)
+* [Remote Trigger Callback](#page-remote-trigger)
+   * [Remote trigger object](#remote-trigger-object)
+   * [Configure the remote trigger callback](#configure-remote-trigger-callback)
+* [Store information](#page-store-type)
+   * [Manifest metadata](#manifest-metadata)
+   * [Configuration object](#configuration-object)
 * [License](#license)
 
+## <a id="page-integration"></a>Integration guide
 
-## <a id="example-app"></a>Example app
+Follow the steps in this guide to set up your Titanium app to work with the Adjust SDK. The Adjust SDK requires Titanium SDK `14.0.1.GA` or later.
 
-There is example inside the [`example` directory][example]. In there you can check how to integrate the Adjust SDK into your app. The example app was built in `Appcelerator Studio` as an `Alloy Mobile App Project`.
+### <a id="add-the-sdk-to-your-project"></a>1. Add the SDK to your project
 
-## <a id="basic-integration"></a>Basic integration
+The Adjust Titanium SDK consists of a native Titanium module called `ti.adjust` and of JavaScript classes which wrap it. You can get both from the [releases page](https://github.com/adjust/titanium_sdk/releases).
 
-These are the essential steps required to integrate the Adjust SDK into your Appcelerator Titanium app project.
+1. Unzip `ti.adjust-android-<version>.zip` and `ti.adjust-iphone-<version>.zip` into the root folder of your app. This creates the `modules/android/ti.adjust` and `modules/iphone/ti.adjust` folders.
+1. Add the module to the `<modules>` section of your `tiapp.xml` file:
 
-### <a id="sdk-get"></a>Get the SDK
+   ```xml
+   <modules>
+      <module platform="android">ti.adjust</module>
+      <module platform="iphone">ti.adjust</module>
+   </modules>
+   ```
 
-You can get the latest version of the Adjust SDK modules from our [releases page][releases].
+1. Copy the JavaScript files from the `js` folder of the release's source code into the `app/lib` folder of your Alloy app (or into the `Resources` folder of a classic app):
 
-### <a id="sdk-add"></a>Add the SDK to your project
+   - `adjust.js`
+   - `adjust_ad_revenue.js`
+   - `adjust_app_store_purchase.js`
+   - `adjust_app_store_subscription.js`
+   - `adjust_config.js`
+   - `adjust_deeplink.js`
+   - `adjust_event.js`
+   - `adjust_play_store_purchase.js`
+   - `adjust_play_store_subscription.js`
+   - `adjust_store_info.js`
+   - `adjust_third_party_sharing.js`
 
-Add the Adjust SDK to the Titanium SDK installed on your machine. Then, add it to your app by opening your `tiapp.xml` file in Appcelerator Studio and adding a `ti.adjust` module in the `Modules` section.
+1. Require the classes you need in the files where you use them. The code examples in this README use these names:
 
-After adding the Adjust SDK module, you should see the following in your `tiapp.xml` source code:
+   ```js
+   var Adjust = require("adjust");
+   var AdjustConfig = require("adjust_config");
+   var AdjustEvent = require("adjust_event");
+   var AdjustAdRevenue = require("adjust_ad_revenue");
+   var AdjustDeeplink = require("adjust_deeplink");
+   var AdjustThirdPartySharing = require("adjust_third_party_sharing");
+   var AdjustAppStoreSubscription = require("adjust_app_store_subscription");
+   var AdjustPlayStoreSubscription = require("adjust_play_store_subscription");
+   var AdjustAppStorePurchase = require("adjust_app_store_purchase");
+   var AdjustPlayStorePurchase = require("adjust_play_store_purchase");
+   var AdjustStoreInfo = require("adjust_store_info");
+   ```
+
+> **Important:** With each SDK update, update both the module and the JavaScript files.
+
+You don't need to add the native Adjust SDKs yourself:
+
+- On Android, the module pulls the native Adjust SDK from Maven when you build your app. You add the Google Play Services Advertising ID library and the Google Play Install Referrer library yourself (see [Set up Android devices](#set-up-android-devices)).
+- On iOS, Titanium adds the native Adjust SDK as a Swift package (`https://github.com/adjust/ios_sdk`) to the Xcode project of your app when you build it.
+
+### <a id="set-up-android-devices"></a>2. Set up Android devices
+
+#### <a id="add-google-play-services"></a>Add Google Play Services
+
+Apps that target the Google Play Store must use the `gps_adid` (Google Advertising ID) to identify devices. To let the Adjust SDK read it, add the Google Play Services Advertising ID library to the Gradle dependencies of your app. Create the file `app/platform/android/build.gradle` in your Alloy app (or `platform/android/build.gradle` in a classic app) with this content:
+
+```groovy
+dependencies {
+   implementation 'com.google.android.gms:play-services-ads-identifier:18.2.0'
+}
+```
+
+Titanium adds this file to the Android project of your app when you build it.
+
+#### <a id="add-permissions"></a>Add permissions
+
+The Adjust SDK includes the `com.google.android.gms.permission.AD_ID` and `android.permission.INTERNET` permissions by default. You can remove the `AD_ID` permission by adding a `remove` directive to the `<android>` section of your `tiapp.xml` file if you need to make your app COPPA-compliant or if you don't target the Google Play Store.
 
 ```xml
-<modules>
-    <!-- ... -->
-    <module platform="android">ti.adjust</module>
-    <module platform="iphone">ti.adjust</module>
-    <!-- ... -->
-</modules>
+<android xmlns:android="http://schemas.android.com/apk/res/android">
+   <manifest xmlns:tools="http://schemas.android.com/tools">
+      <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+   </manifest>
+</android>
 ```
 
-In addition to the Titanium module, we have created additional JavaScript classes, which can also be found on the [releases page][releases], to help you while using the Adjust SDK:
+> **See also:** See Google's [`AdvertisingIdClient.Info documentation`](https://developers.google.com/android/reference/com/google/android/gms/ads/identifier/AdvertisingIdClient.Info#public-string-getid) for more information about this permission.
 
-- `adjust_config.js`
-- `adjust_event.js`
-- `adjust_app_store_subscription.js`
-- `adjust_play_store_subscription.js`
+#### <a id="set-up-install-referrer"></a>Set up install referrer
 
-Make sure to add these two JavaScript files to your app as well. In order to be able to use these two classes the way they will be used in code examples in this README, please add the following lines anywhere you want to use instances of these two classes:
+An install referrer is a unique identifier used to attribute an install to a source. The Adjust SDK requires this information to perform attribution. To support the [Google Play Referrer API](https://developer.android.com/google/play/installreferrer), add the Google Play Install Referrer library to the same `build.gradle` file:
+
+```groovy
+dependencies {
+   implementation 'com.google.android.gms:play-services-ads-identifier:18.2.0'
+   implementation 'com.android.installreferrer:installreferrer:2.2'
+}
+```
+
+### <a id="add-ios-frameworks"></a>3. Add iOS frameworks
+
+The Adjust module links the frameworks listed below on iOS devices. You don't need to add them yourself.
+
+| Framework                           | Description                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `AdSupport.framework`               | Enables access to the device's IDFA. Also enables access to LAT information on devices running iOS 14 or earlier                      |
+| `AdServices.framework`              | Handles Apple Search Ads attribution                                                                                                  |
+| `StoreKit.framework`                | Enables access to the SKAdNetwork framework. Required to allow the Adjust SDK to handle communication with SKAdNetwork                |
+| `AppTrackingTransparency.framework` | Required to allow the Adjust SDK to wrap user tracking consent dialog and access consent responses on devices running iOS 14 or later |
+
+### <a id="set-up-sdk-signature"></a>4. Set up SDK Signature
+
+If you want to use the SDK signature library to secure communications between the Adjust SDK and Adjust's servers, follow the instructions in the [SDK signature guide on the Adjust Help Center](https://help.adjust.com/en/article/sdk-signature).
+
+### <a id="initialize-the-adjust-sdk"></a>5. Initialize the Adjust SDK
+
+> **Important:** When running tests you should ensure that your environment is set to `AdjustConfig.EnvironmentSandbox`. Change this to `AdjustConfig.EnvironmentProduction` before you submit your application to the app store.
+
+Make sure you initialize the Adjust SDK as soon as possible in your Titanium app, for example in `app/alloy.js`. To do this:
+
+1. Instantiate an `AdjustConfig` object with the following information:
+   - `appToken`: Your [Adjust app token](https://help.adjust.com/en/article/app-settings#view-your-app-token).
+   - `environment`: The environment your app is running in. Set this to `AdjustConfig.EnvironmentSandbox` to test your app locally.
+1. Pass your `AdjustConfig` instance to the `Adjust.initSdk` method to initialize the SDK.
 
 ```js
-var AdjustEvent = require('adjust_event');
-var AdjustConfig = require('adjust_config');
-var AdjustAppStoreSubscription = require('adjust_app_store_subscription');
-var AdjustPlayStoreSubscription = require('adjust_play_store_subscription');
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+Adjust.initSdk(adjustConfig);
 ```
 
-**Note**: With each SDK update, please make sure that you **update these two files as well**.
+### <a id="build-your-app"></a>6. Build your app
 
-### <a id="sdk-integrate"></a>Integrate the SDK into your app
+Well done! You should now be able to build and run your Titanium app. Enable logging to check for any issues. Check your logs to see the `Install tracked` message.
 
-You should initialize the Adjust SDK **as soon as possible** within your application, pretty much upon app launch. Run the initialization code once per app launch: there's no need to place this code where it will be executed multiple times per app life cycle, since the Adjust SDK exists in your app as a static instance. In order to initialize the Adjust SDK in your app, please do the following:
+You are ready to start attributing your users with the Adjust SDK.
+
+### <a id="test-your-integration"></a>7. Test your integration
+
+The Adjust SDK provides tools for testing and troubleshooting issues with your integration. To test your setup:
+
+- Set your environment to `AdjustConfig.EnvironmentSandbox`.
+- Add a sandbox filter to your Adjust dashboard results.
+- Set your log level to `AdjustConfig.LogLevelVerbose`.
+
+If you encounter any issues, email support@adjust.com with all details and logs.
+
+#### <a id="test-google-play-services-integration"></a>Test Google Play Services integration
+
+To test that the Adjust SDK can receive a device's Google Advertising ID, set the log level to **verbose** and the environment to **Sandbox**. Start your app and measure a session or an event. The SDK logs the `gps_adid` (Google Play Services Advertiser ID) parameter if it has read the advertising ID.
+
+If you're experiencing issues retrieving the Google Advertising ID, open an issue in the SDK [GitHub repository](https://github.com/adjust/titanium_sdk) or contact support@adjust.com.
+
+
+## <a id="page-configuration"></a>Configuration
+
+Use the methods in this document to configure the behavior of the Adjust SDK.
+
+### <a id="instantiate-your-config-object"></a>Instantiate your config object
+
+```ts
+constructor(appToken: string, environment: AdjustEnvironment)
+```
+
+To configure the Adjust SDK, you need to instantiate an `AdjustConfig` object. This object contains the **read-only** configuration options that you need to pass to the Adjust SDK.
+
+To instantiate your config object, create a new `AdjustConfig` instance and pass the following arguments:
+
+- `appToken` (`string`): Your [Adjust app token](https://help.adjust.com/en/article/app-token-and-reporting-currency#view-your-app-details).
+- `environment` (`AdjustEnvironment`): The environment you want to run the SDK in. Pass ` AdjustConfig.EnvironmentSandbox` to run the SDK in sandbox mode for testing. Pass ` AdjustConfig.EnvironmentProduction` to run the SDK in production mode for release.
 
 ```js
-var adjustConfig = new AdjustConfig("{YourAppToken}", AdjustConfig.EnvironmentSandbox);
-
-Adjust.start(adjustConfig);
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+Adjust.initSdk(adjustConfig);
 ```
 
-Replace `{YourAppToken}` with your app token. You can find this in your [dashboard].
+### <a id="readonly-configuration"></a>Read-only configuration
 
-Depending on whether you are building your app for testing or for production, you need to set `environment` with one of these values:
+**Read-only** configuration options are set in your `AdjustConfig` instance **before** the initialization of the SDK. They can't be changed while the SDK is running. You MUST configure any options you want to use before running `Adjust.initSdk`.
 
-```javascript
-AdjustConfig.EnvironmentSandbox
-AdjustConfig.EnvironmentProduction
+#### <a id="set-your-logging-level"></a>Set your logging level
+
+```ts
+setLogLevel(logLevel: AdjustLogLevel): void
 ```
 
-**Important:** This value should be set to `AdjustConfig.EnvironmentSandbox` if and only if you or someone else is testing your app. Make sure to set the environment to `AdjustConfig.EnvironmentProduction` before you publish the app. Set it back to `AdjustConfig.EnvironmentSandbox` when you start developing and testing it again.
+The Adjust SDK provides configurable log levels to return different amounts of information. The following log levels are available:
 
-We use this environment to distinguish between real traffic and test traffic from test devices. It is imperative that you keep this value meaningful at all times.
+| Log level                 | Description                                |
+| ------------------------- | ------------------------------------------ |
+| `AdjustLogLevel.Verbose`  | Enable all logging                         |
+| `AdjustLogLevel.Debug`    | Enable debug logging                       |
+| `AdjustLogLevel.Info`     | Only show info level logs (default option) |
+| `AdjustLogLevel.Warn`     | Disable info logging                       |
+| `AdjustLogLevel.Error`    | Disable warning level logging and below    |
+| `AdjustLogLevel.Assert`   | Disable error level logging and below      |
+| `AdjustLogLevel.Suppress` | Suppress all logging                       |
 
-### <a id="sdk-android-session-tracking"></a>Session tracking on Android
+You can set your log level by calling the `setLogLevel` method with the following argument:
 
-When integrating the Adjust SDK into your app, you need to perform one additional and **vital step** related to enabling proper session tracking on the Android platform. After your app starts in the Android environment, you should subscribe to get notifications whenever your app moves to the background or comes to the foreground. In these moments, you need to add calls to `Adjust.onResume()` (when your app comes to foreground) and `Adjust.onPause()` (when your app moves to background).
-
-Feel free to subscribe to these events however you like, but it is crucial that you do so in a proper way, otherwise session tracking might be affected. In our example app, we managed to do it using the [benCoding.Android.Tools][bencooding-android-tools] Titanium module in the following way:
+- `logLevel` (`AdjustLogLevel`): The log level you want to use.
 
 ```js
-Ti.App.addEventListener('resumed', function(e) {
-    Adjust.onResume();
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.setLogLevel(AdjustLogLevel.Verbose);
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="set-external-device-identifier"></a>Set external device identifier
+
+```ts
+setExternalDeviceId(externalDeviceId: string): void
+```
+
+An external device identifier is a custom value that you can assign to a device or user. They help you recognize users across sessions and platforms. They can also help you deduplicate installs by user so that a user isn't counted as duplicate new installs. Contact your Adjust representative to get started with external device IDs.
+
+You can use an external device ID as a custom identifier for a device. This helps you keep continuity with your other systems. Assign your external device ID by calling the `setExternalDeviceId` method with the following argument:
+
+- `externalDeviceId` (`string`): Your external device identifier. This value is **case sensitive**. If you have imported external device IDs, make sure the value you pass matches the imported value.
+
+> **See also:** See the [External device identifiers article](https://help.adjust.com/en/article/external-device-identifiers) in the Adjust help center for more information.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.setExternalDeviceId("{Your-External-Device-Id}");
+Adjust.initSdk(adjustConfig);
+```
+
+If you want to use the external device ID in your business analytics, you can pass it as a [global callback parameter](#page-session-parameters).
+
+You can import existing external device IDs into Adjust. This ensures that the Adjust servers match future data to your existing device records. Contact your Adjust representative for more information.
+
+#### <a id="set-default-link-token"></a>Set default link token
+
+```ts
+setDefaultTracker(defaultTracker: string): void
+```
+
+You can configure a default link token if your app is preinstalled on a device. When a user opens the preinstalled app for the first time, the install is attributed to the default link token. To set your default link token, call the `setDefaultTracker` method with the following argument:
+
+- `defaultTracker` (`string`): The [Adjust link token](https://help.adjust.com/en/article/links#adjust-link-token) you want to record preinstalled installs against.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.setDefaultTracker("{LinkToken}");
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="receive-ad-spend-data"></a>Receive ad spend data in attribution
+
+```ts
+enableCostDataInAttribution(): void
+```
+
+By default, the Adjust SDK doesn’t receive ad spend data as part of a user’s attribution. You can configure the SDK to request this information by calling the `enableCostDataInAttribution` method of your `AdjustConfig` instance.
+
+Ad spend data is accessible in the user's [attribution information](#page-attribution).
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.enableCostDataInAttribution();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="enable-background-recording"></a>Enable sending in background
+
+```ts
+enableSendingInBackground(): void
+```
+
+By default, the Adjust SDK pauses the sending of requests when your app is running in the background. You can configure the SDK to send requests in the background by enabling the background recording. To enable background recording, call the `enableSendingInBackground` method of your `AdjustConfig` instance.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.enableSendingInBackground();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-adservices-handling"></a>Disable AdServices handling (iOS only)
+
+```ts
+disableAdServices(): void
+```
+
+By default, the Adjust SDK communicates with Apple's `AdServices.framework` to retrieve Apple Search Ads attribution information. You can configure the SDK to disable this behavior by calling the `disableAdServices` method on your `AdjustConfig` instance.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableAdServices();
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="dynamic-configuration"></a>Dynamic configuration
+
+**Dynamic** configuration options may be changed during the SDK's lifecycle in response to events or actions taken by the user.
+
+#### <a id="activate-offline-mode"></a>Activate offline mode
+
+```ts
+switchToOfflineMode(): void
+```
+
+> **Important:** The offline mode setting isn't remembered between sessions. Offline mode is disabled at the start of each new session.
+
+The Adjust SDK sends event and session data to Adjust's servers in real time. You can pause the sending of information by putting the SDK in offline mode. In offline mode the SDK stores all data in a local file on the device. The SDK sends this information to Adjust's servers when you disable offline mode.
+
+You can toggle offline mode at any time by calling the `Adjust.switchToOfflineMode` method.
+
+```js
+Adjust.switchToOfflineMode();
+```
+
+#### <a id="deactivate-offline-mode"></a>Deactivate offline mode
+
+```ts
+switchBackToOnlineMode(): void
+```
+
+You can re-enable the SDK by calling the `Adjust.switchBackToOnlineMode` method. This prompts the SDK to resume sending information.
+
+```js
+Adjust.switchBackToOnlineMode();
+```
+
+#### <a id="set-push-tokens"></a>Set push tokens
+
+```ts
+setPushToken(pushToken: string): void
+```
+
+Push tokens are used for [Audiences](https://help.adjust.com/en/article/audiences) and client callbacks. They're also required for [Uninstall and reinstall tracking](https://help.adjust.com/en/article/uninstalls-reinstalls).
+
+Your config object contains a string `pushToken` property that you can use to store your push token. You can update this property at any time by calling the `Adjust.setPushToken` method and passing the following argument:
+
+- `token` (`string`): Your push token.
+
+```js
+Adjust.setPushToken("{PushNotificationsToken}");
+```
+
+#### <a id="disable-the-sdk"></a>Disable the SDK
+
+```ts
+disable(): void
+```
+
+The Adjust SDK runs by default when your app is open. You can disable the Adjust SDK to stop sending information to Adjust by calling the `Adjust.disable` method. When you disable the Adjust SDK, no data is sent to Adjust and no information is recorded by the SDK. This means that any Adjust method called when the SDK is disabled won’t record anything.
+
+```js
+Adjust.disable();
+```
+
+#### <a id="enable-the-sdk"></a>Enable the SDK
+
+```ts
+enable(): void
+```
+
+If you've disabled the SDK and want to re-enable it, call the `Adjust.enable` method. When the SDK is enabled, it sends information to Adjust's servers.
+
+```js
+Adjust.enable();
+```
+
+##### <a id="check-enabled-status"></a>Check enabled status
+
+```ts
+isEnabled(callback: (isEnabled: boolean) => void): void
+```
+
+You can check if the Adjust SDK is enabled at any time by calling the `Adjust.isEnabled` method with a callback function. The status is returned to the callback function as a `boolean` value indicating if the SDK is **enabled** (`true`) or **disabled** (`false`).
+
+```js
+Adjust.isEnabled(function (isEnabled) {
+   if (isEnabled) {
+      console.log("SDK is enabled");
+   } else {
+      console.log("SDK is disabled");
+   }
+});
+```
+
+## <a id="page-attribution"></a>Get attribution information
+
+When a user interacts with an Adjust link, their attribution information updates. This can happen if the user interacts with a [deep link](https://help.adjust.com/en/article/deep-links). Information about a user's attribution is represented in the `AdjustAttribution` class.
+
+### <a id="adjustattribution-class-properties"></a>AdjustAttribution class properties
+
+The `AdjustAttribution` class contains details about the current attribution status of the device. Any values that aren't populated for the user are returned as a `null` value.
+
+> **Note:** The following values can only be accessed if you have called the [`enableCostDataInAttribution` method](#receive-ad-spend-data) on your `AdjustConfig` class:
+>
+> - `costType`
+> - `costAmount`
+> - `costCurrency`
+
+| Values              | Data type | Description                                                                                                      |
+| ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
+| `trackerToken`      | `string`  | The token of the link to which the device is currently attributed                                                |
+| `trackerName`       | `string`  | The name of the link to which the device is currently attributed                                                 |
+| `network`           | `string`  | The name of the network to which the device is currently attributed                                              |
+| `campaign`          | `string`  | The name of the campaign to which the device is currently attributed                                             |
+| `adgroup`           | `string`  | The name of the adgroup to which the device is currently attributed                                              |
+| `creative`          | `string`  | The name of the creative to which the device is currently attributed                                             |
+| `clickLabel`        | `string`  | The [click label](https://help.adjust.com/en/article/user-rewards) that the install is tagged with               |
+| `costType`          | `string`  | The campaign pricing model (for example cpi)                                                                     |
+| `costAmount`        | `double`  | The cost of the install.                                                                                         |
+| `costCurrency`      | `string`  | The [3 character ISO 4217 code](https://www.iban.com/currency-codes) of the currency associated with the cost.   |
+| `fbInstallReferrer` | `string`  | The [Facebook install referrer](https://developers.facebook.com/docs/app-ads/install-referrer/). _Android only_. |
+| `jsonResponse`      | `string`  | The attribution response that the backend sends to the SDK.                                                      |
+
+### <a id="trigger-a-function-when-attribution-changes"></a>Trigger a function when attribution changes
+
+```ts
+setAttributionCallback(attributionCallback: (attribution: AdjustAttribution) => void): void
+```
+
+The SDK can listen for attribution changes and call a function when it detects an update. To configure your callback function, call the `setAttributionCallback` method with your function as an argument.
+
+> **Important:** You must call the `setAttributionCallback` method **before** initializing the Adjust SDK in your app.
+
+```js
+const adjustConfig = new AdjustConfig(appToken, environment);
+
+adjustConfig.setAttributionCallback(function (attribution) {
+   // Printing all attribution properties.
+   console.log("Attribution changed!");
+   console.log(attribution.trackerToken);
+   console.log(attribution.trackerName);
+   console.log(attribution.network);
+   console.log(attribution.campaign);
+   console.log(attribution.adgroup);
+   console.log(attribution.creative);
+   console.log(attribution.clickLabel);
+   console.log(attribution.costType);
+   console.log(attribution.costAmount);
+   console.log(attribution.costCurrency);
+   console.log(attribution.fbInstallReferrer);
+   console.log(attribution.jsonResponse);
 });
 
-Ti.App.addEventListener('paused', function(e) {
-    Adjust.onPause();
-});
-
-if (OS_ANDROID) {
-    var platformTools = require('bencoding.android.tools').createPlatform(),
-        wasInForeGround = true;
-
-    setInterval(function() {
-        var isInForeground = platformTools.isInForeground();
-
-        if (wasInForeGround !== isInForeground) {
-            Ti.App.fireEvent(isInForeground ? 'resumed' : 'paused');
-
-            wasInForeGround = isInForeground;
-        }
-    }, 1000);
-}
+Adjust.initSdk(adjustConfig);
 ```
 
-For additional information about this approach, please check the `benCoding.Android.Tools` module GitHub page.
+### <a id="get-current-attribution-information"></a>Get current attribution information
 
-### <a id="sdk-logging"></a>Adjust logging
+```ts
+getAttribution(callback: (attribution: AdjustAttribution) => void): void
+```
 
-You can increase or decrease the amount of logs you see in tests by calling `setLogLevel` on your `AdjustConfig` instance with one of the following parameters:
+When a user installs your app, Adjust attributes the install to a campaign. The Adjust SDK gives you access to campaign attribution details for your install. To return this information, call the `getAttribution` method to return the attribution information as an `AdjustAttribution` object.
 
 ```js
-adjustConfig.setLogLevel(AdjustConfig.LogLevelVerbose);   // enable all logging
-adjustConfig.setLogLevel(AdjustConfig.LogLevelDebug);     // enable more logging
-adjustConfig.setLogLevel(AdjustConfig.LogLevelInfo);      // default
-adjustConfig.setLogLevel(AdjustConfig.LogLevelWarn);      // disable info logging
-adjustConfig.setLogLevel(AdjustConfig.LogLevelError);     // disable warnings as well
-adjustConfig.setLogLevel(AdjustConfig.LogLevelAssert);    // disable errors as well
-adjustConfig.setLogLevel(AdjustConfig.LogLevelSuppress);  // disable all logging
-```
-
-### <a id="adjust-project-settings"></a>Adjust project settings
-
-Once the Adjust SDK has been added to your app, certain tweaks are performed so that the Adjust SDK can work properly. Below you can find a description of every additional thing that the Adjust SDK performs after you've added it to your app.
-
-### <a id="android-permissions"></a>Android permissions
-
-The Adjust SDK adds by default certain permissions to your Android manifest file. You can find these in the `timodule.xml` file of the Adjust SDK Android module:
-
-```xml
-<manifest>
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE" /> 
-    
-    <!-- ... -->
-</manifest>
-```
-
-- `INTERNET` permission is what our SDK might need at any point of time.
-- `ACCESS_WIFI_STATE` permission is what our SDK needs in case your app is `not targeting` the Google Play Store and `doesn't use` Google Play Services. If you are targeting the Google Play Store and you are using Google Play Services, the Adjust SDK doesn't need this permission and, if you don't need it anywhere else in your app, you can remove it.
-- `ACCESS_NETWORK_STATE` permission is what our SDK needs to read information about network user is currently connected to.
-- `BIND_GET_INSTALL_REFERRER_SERVICE` permission is needed so that new Google referrer API can be utilized.
-
-#### <a id="gps-adid-permission"></a>Add permission to gather Google advertising ID
-
-If you are targeting Android 12 and above (API level 31), you need to add the `com.google.android.gms.AD_ID` permission to read the device's advertising ID. Add the following line to your `timodule.xml` to enable the permission.
-
-```xml
-<manifest>
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
-</manifest
-```
-
-For more information, see [Google's `AdvertisingIdClient.Info` documentation](https://developers.google.com/android/reference/com/google/android/gms/ads/identifier/AdvertisingIdClient.Info#public-string-getid).
-
-### <a id="android-gps"></a>Google Play Services
-
-Since August 1, 2014, apps in the Google Play Store must use the [Google advertising ID][google-ad-id] to uniquely identify each device. To allow the Adjust SDK to use the Google advertising ID, you must integrate [Google Play Services][google-play-services].
-
-Google Play Services can be added to your app as part of official Titanium Google Play Services module. You can add it to your ap by adding following dependency to your `tiapp.xml` modules section:
-
-```xml
-  <modules>
-    <!- ... ->
-    <module platform="android">ti.playservices</module>
-    <!- ... ->
-</modules>
-```
-
-To check whether the analytics part of the Google Play Services library has been successfully added to your app, you should start your app by configuring the SDK to run in `sandbox` mode and set the log level to `verbose`. After that, track a session or some events in your app and observe the list of parameters in the verbose logs which are being read once the session or event has been tracked. If you see a parameter called `gps_adid` in there, you have successfully added the analytics part of the Google Play Services library to your app and our SDK is reading the necessary information from it.
-
-### <a id="android-proguard"></a>Proguard settings
-
-If you are using Proguard, add these lines to your Proguard file:
-
-```
--keep class com.adjust.sdk.** { *; }
--keep class com.google.android.gms.common.ConnectionResult {
-    int SUCCESS;
-}
--keep class com.google.android.gms.ads.identifier.AdvertisingIdClient {
-    com.google.android.gms.ads.identifier.AdvertisingIdClient$Info getAdvertisingIdInfo(android.content.Context);
-}
--keep class com.google.android.gms.ads.identifier.AdvertisingIdClient$Info {
-    java.lang.String getId();
-    boolean isLimitAdTrackingEnabled();
-}
--keep public class com.android.installreferrer.** { *; }
-```
-
-### <a id="android-referrer"></a>Install referrer
-
-In order to correctly attribute an install of your Android app to its source, Adjust needs information about the **install referrer**. This can be obtained by using the **Google Play Referrer API** or by catching the **Google Play Store intent** with a broadcast receiver.
-
-**Important**: The Google Play Referrer API is newly introduced by Google with the express purpose of providing a more reliable and secure way of obtaining install referrer information and to aid attribution providers in the fight against click injection. It is **strongly advised** that you support this in your application. The Google Play Store intent is a less secure way of obtaining install referrer information. It will continue to exist in parallel with the new Google Play Referrer API temporarily, but it is set to be deprecated in future.
-
-#### <a id="android-referrer-gpr-api"></a>Google Play Referrer API
-
-Adjust SDK adds Google's Play Referrer API and the necessary permissions to your app by default.
-
-This feature is supported if you are using the **Adjust SDK v4.12.0 or above**.
-
-#### <a id="android-referrer-gps-intent"></a>Google Play Store intent
-
-The Adjust install referrer broadcast receiver is added to your app by default. For more information, you can check our native [Android SDK README][broadcast-receiver]. You can find this setting in the `timodule.xml` file of the Adjust SDK Android module:
-
-```xml
-<manifest>
-    <!-- ... -->
-    <application>
-        <receiver 
-            android:name="com.adjust.sdk.AdjustReferrerReceiver" 
-            android:permission="android.permission.INSTALL_PACKAGES"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.android.vending.INSTALL_REFERRER" />
-            </intent-filter>
-        </receiver>
-        <!-- ... -->
-    </application>
-</manifest>
-```
-
-Please bear in mind that, if you are using your own broadcast receiver which handles the `INSTALL_REFERRER` intent, you don't need the Adjust broadcast receiver to be added to your manifest file. You can remove it, but, inside your own receiver, add the call to the Adjust broadcast receiver as described in our [Android guide][broadcast-receiver-custom].
-
-#### <a id="android-huawei-referrer-api"></a>Huawei Referrer API
-
-As of v4.23.0, the Adjust SDK supports install tracking on Huawei devices with Huawei App Gallery version 10.4 and higher. No additional integration steps are needed to start using the Huawei Referrer API.
-
-### <a id="ios-frameworks"></a>iOS frameworks
-
-The Adjust SDK iOS module adds following iOS frameworks to your generated Xcode project:
-
-* `iAd.framework` - in case you are running iAd campaigns
-* `AdSupport.framework` - for reading iOS Advertising Id (IDFA)
-* `CoreTelephony.framework` - for reading MCC and MNC information
-* `StoreKit.framework` - for communication with SKAdNetwork framework
-* `AppTrackingTransparency.framework` - to ask for user's consent to be tracked and obtain status of that consent
-* `AdjustSdk.framework` - our native iOS SDK framework
-
-In order to support some features from the `AdjustSdk.framework`, our iOS module will also add an `-ObjC` flag to the `Other Linker Flags` setting in your Xcode project.
-
-Another setting we add is for the `Framework Search Paths` value of the iOS Xcode project, which says where to look for `AdjustSdk.framework` when building your app, since it's not a default iOS framework.
-
-Settings for this can also be found in the `module.xcconfig` file of the Adjust SDK iOS module:
-
-```
-FRAMEWORK_SEARCH_PATHS=$(SRCROOT)/../../modules/iphone/ti.adjust/4.23.0/platform "~/Library/Application Support/Titanium/modules/iphone/ti.adjust/4.23.0/platform"
-OTHER_LDFLAGS=$(inherited) -framework AdSupport -framework iAd -framework -framework CoreTelephony AdjustSdk -framework StoreKit -weak_framework AppTrackingTransparency -ObjC
-```
-
-If you are not running any iAd campaigns, you can feel free to remove the `iAd.framework` dependency.
-
-## <a id="additional-features"></a>Additional features
-
-You can take advantage of the following features once you have integrated the Adjust SDK into your project.
-
-### <a id="att-framework"></a>AppTrackingTransparency framework
-
-**Note**: This feature exists only in iOS platform.
-
-For each package sent, the Adjust backend receives one of the following four (4) states of consent for access to app-related data that can be used for tracking the user or the device:
-
-- Authorized
-- Denied
-- Not Determined
-- Restricted
-
-After a device receives an authorization request to approve access to app-related data, which is used for user device tracking, the returned status will either be Authorized or Denied.
-
-Before a device receives an authorization request for access to app-related data, which is used for tracking the user or device, the returned status will be Not Determined.
-
-If authorization to use app tracking data is restricted, the returned status will be Restricted.
-
-The SDK has a built-in mechanism to receive an updated status after a user responds to the pop-up dialog, in case you don't want to customize your displayed dialog pop-up. To conveniently and efficiently communicate the new state of consent to the backend, Adjust SDK offers a wrapper around the app tracking authorization method described in the following chapter, App-tracking authorization wrapper.
-
-### <a id="ata-wrapper"></a>App-tracking authorisation wrapper
-
-**Note**: This feature exists only in iOS platform.
-
-Adjust SDK offers the possibility to use it for requesting user authorization in accessing their app-related data. Adjust SDK has a wrapper built on top of the [requestTrackingAuthorizationWithCompletionHandler:](https://developer.apple.com/documentation/apptrackingtransparency/attrackingmanager/3547037-requesttrackingauthorizationwith?language=objc) method, where you can as well define the callback method to get information about a user's choice. Also, with the use of this wrapper, as soon as a user responds to the pop-up dialog, it's then communicated back using your callback method. The SDK will also inform the backend of the user's choice. Integer value will be delivered via your callback method with the following meaning:
-
-- 0: `ATTrackingManagerAuthorizationStatusNotDetermined`
-- 1: `ATTrackingManagerAuthorizationStatusRestricted`
-- 2: `ATTrackingManagerAuthorizationStatusDenied`
-- 3: `ATTrackingManagerAuthorizationStatusAuthorized`
-
-To use this wrapper, you can call it as such:
-
-```js
-Adjust.requestTrackingAuthorizationWithCompletionHandler(function(status) {
-    switch (status) {
-        case 0:
-            // ATTrackingManagerAuthorizationStatusNotDetermined case
-            break;
-        case 1:
-            // ATTrackingManagerAuthorizationStatusRestricted case
-            break;
-        case 2:
-            // ATTrackingManagerAuthorizationStatusDenied case
-            break;
-        case 3:
-            // ATTrackingManagerAuthorizationStatusAuthorized case
-            break;
-    }
+Adjust.getAttribution(function (attribution) {
+   console.log("Tracker token = " + attribution.trackerToken);
+   console.log("Tracker name = " + attribution.trackerName);
+   console.log("Network = " + attribution.network);
+   console.log("Campaign = " + attribution.campaign);
+   console.log("Adgroup = " + attribution.adgroup);
+   console.log("Creative = " + attribution.creative);
+   console.log("Click label = " + attribution.clickLabel);
 });
 ```
 
-### <a id="skadn-framework"></a>SKAdNetwork framework
+### <a id="get-current-attribution-information-timeout"></a>Get current attribution information with timeout
 
-**Note**: This feature exists only in iOS platform.
-
-If you have implemented the Adjust iOS SDK v4.23.0 or above and your app is running on iOS 14 and above, the communication with SKAdNetwork will be set on by default, although you can choose to turn it off. When set on, Adjust automatically registers for SKAdNetwork attribution when the SDK is initialized. If events are set up in the Adjust dashboard to receive conversion values, the Adjust backend sends the conversion value data to the SDK. The SDK then sets the conversion value. After Adjust receives the SKAdNetwork callback data, it is then displayed in the dashboard.
-
-In case you don't want the Adjust SDK to automatically communicate with SKAdNetwork, you can disable that by calling the following method on configuration object:
-
-```js
-adjustConfig.deactivateSKAdNetworkHandling();
+```ts
+getAttributionWithTimeout(timeoutInMilliseconds: number, callback: (attribution: AdjustAttribution | null) => void): void
 ```
 
-### <a id="event-tracking"></a>Event tracking
+You can also request the current attribution information with a timeout by calling the `getAttributionWithTimeout` method. Pass a timeout in milliseconds and a callback function.
 
-You can use Adjust to track all kinds of events. Let's say you want to track every tap on a button. If you create a new event token in your [dashboard] - let's say that event token is `abc123` - you can add the following line in your button’s click handler method to track the click:
+If the SDK retrieves the attribution data within the specified timeout, it supplies the value to your callback as an `AdjustAttribution` object. Otherwise, it passes `null`.
+
+```js
+Adjust.getAttributionWithTimeout(timeoutMs, function (attribution) {
+   console.log("Tracker token = " + attribution.trackerToken);
+   console.log("Tracker name = " + attribution.trackerName);
+   console.log("Network = " + attribution.network);
+   console.log("Campaign = " + attribution.campaign);
+   console.log("Adgroup = " + attribution.adgroup);
+   console.log("Creative = " + attribution.creative);
+   console.log("Click label = " + attribution.clickLabel);
+});
+```
+
+## <a id="page-callbacks"></a>Set up callbacks
+
+Set up callbacks to trigger functions when the SDK sends information to Adjust. You can set up callbacks for **sessions** and **events**.
+
+> **Important:** You must register your callbacks **before** initializing the SDK.
+
+### <a id="session-callbacks"></a>Session callbacks
+
+Set up session callbacks to trigger functions when the SDK sends session information. You can create **success** callbacks and **failure** callbacks. **Success** callbacks trigger when the SDK sends information to Adjust's servers. **Failure** callbacks trigger when the SDK encounters a problem while sending the information.
+
+Session callbacks have access to a response data object. You can use its properties in your callback function.
+
+| Property       | Data type | Description                                                            |
+| -------------- | --------- | ---------------------------------------------------------------------- |
+| `message`      | `string`  | The message from the server or the error logged by the SDK.            |
+| `timestamp`    | `string`  | The timestamp from Adjust's servers.                                   |
+| `adid`         | `string`  | A unique device identifier provided by Adjust.                         |
+| `jsonResponse` | `string`  | The JSON string with the response from the server.                     |
+| `willRetry`    | `boolean` | Indicates whether there will be an attempt to resend a failed package. |
+
+#### <a id="success-callbacks"></a>Success callbacks
+
+```ts
+setSessionTrackingSucceededCallback(sessionTrackingSucceededCallback: (session: AdjustSessionSuccess) => void): void
+```
+
+Set up success callbacks to trigger functions when the SDK records a session.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setSessionTrackingSucceededCallback(function (sessionSuccess) {
+   // Printing all session success properties.
+   console.log("Session recording succeeded!");
+   console.log(sessionSuccess.message);
+   console.log(sessionSuccess.timestamp);
+   console.log(sessionSuccess.adid);
+   console.log(sessionSuccess.jsonResponse);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+##### <a id="example"></a>Example
+
+This example shows how to create a callback function `sessionSuccess` and register it as a **success** callback. The function logs the timestamp at which the SDK recorded the session.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setSessionTrackingSucceededCallback(function (sessionSuccess) {
+   console.log(sessionSuccess.timestamp);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="failure-callbacks"></a>Failure callbacks
+
+```ts
+setSessionTrackingFailedCallback(sessionTrackingFailedCallback: (session: AdjustSessionFailure) => void): void
+```
+
+Set up failure callbacks to trigger functions when the SDK fails to record a session.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setSessionTrackingFailedCallback(function (sessionFailure) {
+   // Printing all session failure properties.
+   console.log("Session recording failed!");
+   console.log(sessionFailure.message);
+   console.log(sessionFailure.timestamp);
+   console.log(sessionFailure.adid);
+   console.log(sessionFailure.willRetry);
+   console.log(sessionFailure.jsonResponse);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+##### <a id="example-1"></a>Example
+
+This example shows how to create a callback function `sessionFailure` and register it as a **failure** callback. The function logs the session failure message.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setSessionTrackingFailedCallback(function (sessionFailure) {
+   console.log(sessionFailure.message);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="event-callbacks"></a>Event callbacks
+
+Set up event callbacks to trigger functions when the SDK sends event information. You can create **success** callbacks and **failure** callbacks. **Success** callbacks trigger when the SDK sends information to Adjust's servers. **Failure** callbacks trigger when the SDK encounters a problem while sending the information.
+
+Event callbacks have access to a response data object. You can use its properties in your callback function.
+
+| Property       | Data type | Description                                                            |
+| -------------- | --------- | ---------------------------------------------------------------------- |
+| `message`      | `string`  | The message from the server or the error logged by the SDK.            |
+| `timestamp`    | `string`  | The timestamp from Adjust's servers.                                   |
+| `adid`         | `string`  | A unique device identifier provided by Adjust.                         |
+| `eventToken`   | `string`  | The event token                                                        |
+| `callbackId`   | `string`  | The custom callback ID set on the event object                         |
+| `jsonResponse` | `string`  | The JSON string with the response from the server.                     |
+| `willRetry`    | `boolean` | Indicates whether there will be an attempt to resend a failed package. |
+
+#### <a id="success-callbacks-1"></a>Success callbacks
+
+```ts
+setEventTrackingSucceededCallback(eventTrackingSucceededCallback: (event: AdjustEventSuccess) => void): void
+```
+
+Set up success callbacks to trigger functions when the SDK records an event.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setEventTrackingSucceededCallback(function (eventSuccess) {
+   // Printing all event success properties.
+   console.log("Event recording succeeded!");
+   console.log(eventSuccess.message);
+   console.log(eventSuccess.timestamp);
+   console.log(eventSuccess.adid);
+   console.log(eventSuccess.eventToken);
+   console.log(eventSuccess.callbackId);
+   console.log(eventSuccess.jsonResponse);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+##### <a id="example-2"></a>Example
+
+This example shows how to create a callback function `eventSuccess` and register it as a **success** callback. The function logs the timestamp at which the SDK recorded the event.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setEventTrackingSucceededCallback(function (eventSuccess) {
+   console.log(eventSuccess.timestamp);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="failure-callbacks-1"></a>Failure callbacks
+
+```ts
+setEventTrackingFailedCallback(eventTrackingFailedCallback: (event: AdjustEventFailure) => void): void
+```
+
+Set up failure callbacks to trigger functions when the SDK fails to record an event.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{Your App Token}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.setLogLevel(AdjustLogLevel.Verbose);
+adjustConfig.setEventTrackingFailedCallback(function (eventFailure) {
+   // Printing all event failure properties.
+   console.log("Event recording failed!");
+   console.log(eventFailure.message);
+   console.log(eventFailure.timestamp);
+   console.log(eventFailure.adid);
+   console.log(eventFailure.eventToken);
+   console.log(eventFailure.callbackId);
+   console.log(eventFailure.willRetry);
+   console.log(eventFailure.jsonResponse);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+##### <a id="example-3"></a>Example
+
+This example shows how to create a callback function `eventFailure` and register it as a **failure** callback. The function logs the event failure message.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setEventTrackingFailedCallback(function (eventFailure) {
+   console.log(eventFailure.message);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+## <a id="page-events"></a>Send event information
+
+The Adjust SDK provides an `AdjustEvent` object which can be used to structure and send event information from your app to Adjust's servers.
+
+### <a id="instantiate-an-adjustevent-object"></a>Instantiate an AdjustEvent object
+
+```ts
+constructor(eventToken: string)
+```
+
+To send event information with the Adjust SDK, you need to instantiate an `AdjustEvent` object. This object contains variables that are sent to Adjust when an event occurs in your app.
+
+To instantiate an event object, create a new `AdjustEvent` instance and pass the following parameters:
+
+- `eventToken` (`string`): Your Adjust [event token](https://help.adjust.com/en/article/add-events#manage-your-events).
 
 ```js
 var adjustEvent = new AdjustEvent("abc123");
 Adjust.trackEvent(adjustEvent);
 ```
 
-### <a id="revenue-tracking"></a>Revenue tracking
+### <a id="send-an-event"></a>Send an event
 
-If your users can generate revenue by tapping on advertisements or making in-app purchases, then you can track that revenue with events. Let's say a tap is worth €0.01. You could track the revenue event like this:
+```js
+trackEvent(adjustEvent: AdjustEvent): void
+```
+
+You can associate your [Adjust event tokens](https://help.adjust.com/en/article/add-events#add-event) to actions in your app to record them. To record an event:
+
+- Create a new Adjust event instance and pass your event token as a string argument.
+- Call the `trackEvent` method with your event instance as an argument.
+
+```js
+var adjustEvent = new AdjustEvent("abc123");
+Adjust.trackEvent(adjustEvent);
+```
+
+#### <a id="events-example"></a>Example
+
+This example shows how to record an event with the token _`g3mfiw`_ whenever a user interacts with a button.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "YourAppToken",
+   AdjustConfig.EnvironmentSandbox,
+);
+Adjust.initSdk(adjustConfig);
+
+var button = Ti.UI.createButton({ title: "Record event" });
+button.addEventListener("click", function () {
+   var adjustEvent = new AdjustEvent("g3mfiw");
+   Adjust.trackEvent(adjustEvent);
+});
+```
+
+```txt
+Path:      /event
+ClientSdk: titanium5.8.0
+Parameters:
+  android_uuid     781f17d5-5048-4fae-a4e5-77b58bab62b9
+  api_level        34
+  app_token        2fm9gkqubvpc
+  app_version      1.0
+  attribution_deeplink 1
+  connectivity_type 1
+  country          US
+  cpu_type         arm64-v8a
+  created_at       2024-01-25T14:13:16.151Z+0100
+  device_manufacturer Google
+  device_name      sdk_gphone64_arm64
+  device_type      phone
+  display_height   2205
+  display_width    1080
+  environment      sandbox
+  event_buffering_enabled 0
+  event_count      3
+  event_token      g3mfiw
+  gps_adid         5962dfc1-3a53-4692-850b-22c4bf4311a5
+  gps_adid_attempt 2
+  gps_adid_src     service
+  hardware_name    UE1A.230829.036
+  language         en
+  mcc              310
+  mnc              260
+  needs_response_details 1
+  os_build         UE1A.230829.036
+  os_name          android
+  os_version       14
+  package_name     com.adjust.examples
+  screen_density   high
+  screen_format    long
+  screen_size      normal
+  session_count    2
+  session_length   23
+  subsession_count 1
+  time_spent       23
+  tracking_enabled 1
+  ui_mode          1
+```
+
+### <a id="record-event-revenue"></a>Record event revenue
+
+```ts
+setRevenue(revenue: number, currency: string): void
+```
+
+You can record revenue associated with an event by setting the revenue and currency properties on your event instance. Use this feature to record revenue-generating actions in your app.
+
+To set these properties, call the `setRevenue` method and pass the following arguments:
+
+- `revenue` (`number`): The amount of revenue generated by the event
+- `currency` (`string`): The [ISO 4217 code](https://www.iban.com/currency-codes) of the event currency.
+
+> **See also:** Check the guide to [tracking purchases in different currencies](https://help.adjust.com/en/article/currency-conversion) for more information.
 
 ```js
 var adjustEvent = new AdjustEvent("abc123");
@@ -400,29 +936,94 @@ adjustEvent.setRevenue(0.01, "EUR");
 Adjust.trackEvent(adjustEvent);
 ```
 
-When you set a currency token, Adjust will automatically convert the incoming revenue into a reporting revenue of your choice. Read more about [currency conversion here][currency-conversion].
+#### <a id="events-example-1"></a>Example
 
+This example shows how to record an event with the token _`g3mfiw`_ whenever a user interacts with a button. The function sets the `revenue` property of this event to _`0.25`_ and the `currency` property to _`EUR`_.
 
-### <a id="revenue-deduplication"></a>Revenue deduplication
+```js
+var adjustConfig = new AdjustConfig(
+   "YourAppToken",
+   AdjustConfig.EnvironmentSandbox,
+);
+Adjust.initSdk(adjustConfig);
 
-You can also add an optional transaction ID to avoid tracking duplicate revenue. The last ten transaction IDs are remembered, and revenue events with duplicate transaction IDs are skipped. This is especially useful for in-app purchase tracking. You can see an example below.
+var button = Ti.UI.createButton({ title: "Record event" });
+button.addEventListener("click", function () {
+   var adjustEvent = new AdjustEvent("g3mfiw");
+   adjustEvent.setRevenue(0.25, "EUR");
+   Adjust.trackEvent(adjustEvent);
+});
+```
 
-If you want to track in-app purchases, please make sure to call `trackEvent` only when the transaction is completed and an item is purchased. That way you can avoid tracking revenue that is not actually being generated.
+```txt
+Path:      /event
+ClientSdk: titanium5.8.0
+Parameters:
+  environment      sandbox
+  event_count      3
+  event_token      g3mfiw
+  revenue          0.25
+  currency         EUR
+```
+
+### <a id="deduplicate-revenue-events"></a>Deduplicate revenue events
+
+```ts
+setDeduplicationId(deduplicationId: string): void
+```
+
+You can pass an optional identifier to avoid recording duplicate events. The SDK stores the last ten identifiers and skips revenue events with duplicate transaction IDs.
+
+To set the identifier, call the `setDeduplicationId` method and pass your deduplication ID as a `string` argument.
 
 ```js
 var adjustEvent = new AdjustEvent("abc123");
-adjustEvent.setRevenue(0.01, "EUR");
-adjustEvent.setTransactionId("{YourTransactionId}");
+adjustEvent.setDeduplicationId(deduplicationId);
 Adjust.trackEvent(adjustEvent);
 ```
 
-**Note**: Transaction ID is the iOS term. The unique identifier for completed Android in-app purchases is **Order ID**.
+#### <a id="events-example-2"></a>Example
 
-### <a id="callback-parameters"></a>Callback parameters
+This example shows how to record an event with the token _`g3mfiw`_ whenever a user interacts with a button. The function sets the `deduplicationId` to _`5e85484b-1ebc-4141-aab7-25b869e54c49`_ using the `setDeduplicationId` method.
 
-You can register a callback URL for an event in your [dashboard][dashboard], and we will send a GET request to that URL whenever the event is tracked. You can also put some key-value pairs in an object and pass them to the `trackEvent` method. We will then append these named parameters to your callback URL.
+```js
+var adjustConfig = new AdjustConfig(
+   "YourAppToken",
+   AdjustConfig.EnvironmentSandbox,
+);
+Adjust.initSdk(adjustConfig);
 
-For example, suppose you have registered the URL `http://www.adjust.com/callback` for your event with event token `abc123` and execute the following lines:
+var button = Ti.UI.createButton({ title: "Record event" });
+button.addEventListener("click", function () {
+   var adjustEvent = new AdjustEvent("g3mfiw");
+   adjustEvent.setDeduplicationId(
+      "5e85484b-1ebc-4141-aab7-25b869e54c49",
+   );
+   Adjust.trackEvent(adjustEvent);
+});
+```
+
+```txt
+Path:      /event
+ClientSdk: titanium5.8.0
+Parameters:
+  environment      sandbox
+  event_count      3
+  event_token      g3mfiw
+  deduplication_id   5e85484b-1ebc-4141-aab7-25b869e54c49
+```
+
+### <a id="add-callback-parameters"></a>Add callback parameters
+
+```ts
+addCallbackParameter(key: string, value: string): void
+```
+
+If you [register a callback URL](https://help.adjust.com/en/article/set-up-callbacks) in the Adjust dashboard, the SDK sends a GET request to your callback URL when it records an event.
+
+You can configure callback parameters to send to your servers. Once you configure parameters on an event, the SDK appends them to your [callback URL](https://help.adjust.com/en/article/raw-data-exports). You can use this information to analyze your users' in-app behavior with your BI system.
+
+Add callback parameters to your event by calling the `addCallbackParameter` method with **string** key-value arguments. You can add multiple parameters by calling this method multiple times.
 
 ```js
 var adjustEvent = new AdjustEvent("abc123");
@@ -431,21 +1032,72 @@ adjustEvent.addCallbackParameter("foo", "bar");
 Adjust.trackEvent(adjustEvent);
 ```
 
-In that case, we would track the event and send a request to:
+The Adjust SDK measures the event and sends a request to your URL with the callback parameters. For example, if you register the URL `https://www.mydomain.com/callback`, your callback looks like this:
 
+```http
+https://www.mydomain.com/callback?key=value&foo=bar
 ```
-http://www.adjust.com/callback?key=value&foo=bar
+
+> **Note:** Adjust doesn't store your custom callback parameters. Custom parameters are only appended to your callback URL.
+
+If you're using CSV uploads, make sure to add the parameters to your CSV definition.
+
+Adjust supports many placeholders which you can use to pass information from the SDK to your URL. For example, the `{idfa}` placeholder for iOS and the `{gps_adid}` placeholder for Android. The `{publisher_parameter}` placeholder presents all callback parameters in a single string.
+
+> **See also:** You can read more about using URL callbacks, including a full list of available values, in the [callbacks guide](https://help.adjust.com/en/article/callbacks).
+
+#### <a id="events-example-3"></a>Example
+
+This example shows how to record an event with the token `g3mfiw` whenever a user interacts with a button. The following callback parameters are added:
+
+- The `event_token`
+- The `revenue_amount` generated by the event
+
+The resulting callback URL looks like this:
+
+```http
+http://www.mydomain.com/callback?event_token=g3mfiw&revenue_amount=0.05
 ```
 
-It should be mentioned that we support a variety of placeholders, like `{idfa}` for iOS or `{gps_adid}` for Android, that can be used as parameter values.  In the resulting callback, the `{idfa}` placeholder would be replaced with the ID for advertisers of the current device for iOS and the `{gps_adid}` would be replaced with the Google advertising ID of the current device for Android. Also note that we don't store any of your custom parameters, but only append them to your callbacks. If you haven't registered a callback for an event, these parameters won't even be read.
+```js
+var adjustConfig = new AdjustConfig(
+   "YourAppToken",
+   AdjustConfig.EnvironmentSandbox,
+);
+Adjust.initSdk(adjustConfig);
 
-You can read more about using URL callbacks, including a full list of available values, in our [callbacks guide][callbacks-guide].
+var button = Ti.UI.createButton({ title: "Record event" });
+button.addEventListener("click", function () {
+   var adjustEvent = new AdjustEvent("g3mfiw");
+   adjustEvent.addCallbackParameter("event_token", "g3mfiw");
+   adjustEvent.addCallbackParameter("revenue_amount", "0.05");
+   Adjust.trackEvent(adjustEvent);
+});
+```
 
-### <a id="partner-parameters"></a>Partner parameters
+```txt
+Path:      /event
+ClientSdk: titanium5.8.0
+Parameters:
+  callback_params  {"event_token":"g3mfiw","revenue_amount":"0.05"}
+  environment      sandbox
+  event_count      1
+  event_token      g3mfiw
+```
 
-Similarly to the callback parameters mentioned above, you can also add parameters that Adjust will transmit to network partners of your choice. You can activate these networks in your Adjust Dashboard.
+### <a id="add-partner-parameters"></a>Add partner parameters
 
-These work similarly to the callback parameters mentioned above but can be added by calling the `addPartnerParameter` method on your `AdjustEvent` instance.
+```ts
+addPartnerParameter(key: string, value: string): void
+```
+
+You can send extra information to your network partners by adding [partner parameters](https://help.adjust.com/en/article/data-sharing-ad-network#map-parameters).
+
+Adjust sends partner parameters to [external partners](https://help.adjust.com/en/partner-setup) you have set up. This information is useful for more granular analysis and retargeting purposes. Adjust's servers forward these parameters once you have set them up and enabled them for a partner.
+
+> **Note:** Partner parameters don't appear in raw data by default. You can add the `{partner_parameters}` placeholder to receive them as a single string.
+
+Add partner parameters to your event by calling the `addPartnerParameter` method with **string** key-value arguments. You can add multiple parameters by calling this method multiple times.
 
 ```js
 var adjustEvent = new AdjustEvent("abc123");
@@ -454,11 +1106,50 @@ adjustEvent.addPartnerParameter("foo", "bar");
 Adjust.trackEvent(adjustEvent);
 ```
 
-You can read more about special partners and networks in our [guide to special partners][special-partners].
+#### <a id="events-example-4"></a>Example
 
-### <a id="callback-id"></a>Callback identifier
+This example shows how to record an event with the token `g3mfiw` whenever a user interacts with a button. The following partner parameters are added:
 
-You can also add custom string identifier to each event you want to track. This identifier will later be reported in event success and/or event failure callbacks to enable you to keep track on which event was successfully tracked or not. You can set this identifier by calling the `setCallbackId` method on your `AdjustEvent` instance:
+- The `product_id` of the associated product
+- The `user_id` of the user who triggered the event
+
+```js
+var adjustConfig = new AdjustConfig(
+   "YourAppToken",
+   AdjustConfig.EnvironmentSandbox,
+);
+Adjust.initSdk(adjustConfig);
+
+var button = Ti.UI.createButton({ title: "Record event" });
+button.addEventListener("click", function () {
+   var adjustEvent = new AdjustEvent("g3mfiw");
+   adjustEvent.addPartnerParameter("product_id", "29");
+   adjustEvent.addPartnerParameter("user_id", "835");
+   Adjust.trackEvent(adjustEvent);
+});
+```
+
+```txt
+Path:      /event
+ClientSdk: titanium5.8.0
+Parameters:
+  partner_params  {"product_id":"29","user_id":"835"}
+  environment      sandbox
+  event_count      1
+  event_token      g3mfiw
+```
+
+### <a id="add-a-callback-identifier"></a>Add a callback identifier
+
+```ts
+setCallbackId(callbackId: string): void
+```
+
+You can add a custom string identifier to each event you want to measure. Adjust's servers can report on this identifier in event callbacks. This enables you to keep track of which events have been successfully measured.
+
+Set up this identifier by calling the `setCallbackId` method with the following argument:
+
+- `callbackId` (`string`): your unique callback ID.
 
 ```js
 var adjustEvent = new AdjustEvent("abc123");
@@ -466,783 +1157,2057 @@ adjustEvent.setCallbackId("Your-Custom-Id");
 Adjust.trackEvent(adjustEvent);
 ```
 
-### <a id="subscription-tracking"></a>Subscription tracking
+#### <a id="events-example-5"></a>Example
 
-**Note**: This feature is only available in the SDK v4.23.0 and above.
-
-You can track App Store and Play Store subscriptions and verify their validity with the Adjust SDK. After a subscription has been successfully purchased, make the following call to the Adjust SDK:
-
-**For App Store subscription:**
+This example shows how to record an event with the token `g3mfiw` whenever a user interacts with a button. In this example, the `callbackId` is set to `f2e728d8-271b-49ab-80ea-27830a215147`.
 
 ```js
-var subscription = new AdjustAppStoreSubscription(price, currency, transactionId, receipt);
-subscription.setTransactionDate(transactionDate);
-subscription.setSalesRegion(salesRegion);
+var adjustConfig = new AdjustConfig(
+   "YourAppToken",
+   AdjustConfig.EnvironmentSandbox,
+);
+Adjust.initSdk(adjustConfig);
 
-Adjust.trackAppStoreSubscription(subscription);
+var button = Ti.UI.createButton({ title: "Record event" });
+button.addEventListener("click", function () {
+   var adjustEvent = new AdjustEvent("g3mfiw");
+   adjustEvent.setCallbackId("f2e728d8-271b-49ab-80ea-27830a215147");
+   Adjust.trackEvent(adjustEvent);
+});
 ```
 
-**For Play Store subscription:**
-
-```js
-var subscription = new AdjustPlayStoreSubscription(price, currency, sku, orderId, signature, purchaseToken);
-subscription.setPurchaseTime(purchaseTime);
-
-Adjust.trackPlayStoreSubscription(subscription);
+```txt
+Path:      /event
+ClientSdk: titanium5.8.0
+Parameters:
+  environment      sandbox
+  event_count      3
+  event_token      g3mfiw
+  callback_id      f2e728d8-271b-49ab-80ea-27830a215147
 ```
 
-Subscription tracking parameters for App Store subscription:
+## <a id="page-session-parameters"></a>Global parameters
 
-- [price](https://developer.apple.com/documentation/storekit/skproduct/1506094-price?language=objc)
-- currency (you need to pass [currencyCode](https://developer.apple.com/documentation/foundation/nslocale/1642836-currencycode?language=objc) of the [priceLocale](https://developer.apple.com/documentation/storekit/skproduct/1506145-pricelocale?language=objc) object)
-- [transactionId](https://developer.apple.com/documentation/storekit/skpaymenttransaction/1411288-transactionidentifier?language=objc)
-- [receipt](https://developer.apple.com/documentation/foundation/nsbundle/1407276-appstorereceipturl)
-- [transactionDate](https://developer.apple.com/documentation/storekit/skpaymenttransaction/1411273-transactiondate?language=objc)
-- salesRegion (you need to pass [countryCode](https://developer.apple.com/documentation/foundation/nslocale/1643060-countrycode?language=objc) of the [priceLocale](https://developer.apple.com/documentation/storekit/skproduct/1506145-pricelocale?language=objc) object)
+If you [register a callback URL](https://help.adjust.com/en/article/recommended-placeholders-callbacks) in the Adjust dashboard, Adjust sends a GET request to your callback URL when the SDK measures a session.
 
-Subscription tracking parameters for Play Store subscription:
+### <a id="global-callback-parameters"></a>Global callback parameters
 
-- [price](https://developer.android.com/reference/com/android/billingclient/api/SkuDetails#getpriceamountmicros)
-- [currency](https://developer.android.com/reference/com/android/billingclient/api/SkuDetails#getpricecurrencycode)
-- [sku](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getsku)
-- [orderId](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getorderid)
-- [signature](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getsignature)
-- [purchaseToken](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getpurchasetoken)
-- [purchaseTime](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getpurchasetime)
+> **Note:** The Adjust SDK merges global callback parameters with event callback parameters. Event callback parameters take priority over global callback parameters. This means that if you add a parameter key to both an event and a global callback, the SDK sends the event parameter.
 
-**Note:** Subscription tracking API offered by Adjust SDK expects all parameters to be passed as `string` values. Parameters described above are the ones which API exects you to pass to subscription object prior to tracking subscription. There are various libraries which are handling in app purchases in Cordova and each one of them should return information described above in some form upon successfully completed subscription purchase. You should locate where these parameters are placed in response you are getting from library you are using for in app purchases, extract those values and pass them to Adjust API as string values.
+You can configure callback parameters to your servers. Once you configure global parameters, the SDK appends them to your callback URL. You can use this information to analyze your users' in-app behavior with your BI system.
 
-Just like with event tracking, you can attach callback and partner parameters to the subscription object as well:
+#### <a id="add-global-callback-parameters"></a>Add global callback parameters
 
-**For App Store subscription:**
-
-```js
-var subscription = new AdjustAppStoreSubscription(price, currency, transactionId, receipt);
-subscription.setTransactionDate(transactionDate);
-subscription.setSalesRegion(salesRegion);
-
-// add callback parameters
-subscription.addCallbackParameter("key", "value");
-subscription.addCallbackParameter("foo", "bar");
-
-// add partner parameters
-subscription.addPartnerParameter("key", "value");
-subscription.addPartnerParameter("foo", "bar");
-
-Adjust.trackAppStoreSubscription(subscription);
+```ts
+addGlobalCallbackParameter(key: string, value: string): void
 ```
 
-**For Play Store subscription:**
+Add callback parameters to your event by calling the `addGlobalCallbackParameter` method with `string` key-value arguments. You can add multiple parameters by calling this method multiple times.
 
 ```js
-var subscription = new AdjustPlayStoreSubscription(price, currency, sku, orderId, signature, purchaseToken);
-subscription.setPurchaseTime(purchaseTime);
-
-// add callback parameters
-subscription.addCallbackParameter("key", "value");
-subscription.addCallbackParameter("foo", "bar");
-
-// add partner parameters
-subscription.addPartnerParameter("key", "value");
-subscription.addPartnerParameter("foo", "bar");
-
-Adjust.trackPlayStoreSubscription(subscription);
+Adjust.addGlobalCallbackParameter("key", "value");
 ```
 
-### <a id="session-parameters"></a>Session parameters
+#### <a id="remove-global-callback-parameters"></a>Remove global callback parameters
 
-Some parameters are saved to be sent with every event and session of the Adjust SDK. Once you have added any of these parameters, you don't need to add them every time, since they will be saved locally. If you add the same parameter twice, there will be no effect.
-
-These session parameters can be called before the Adjust SDK is launched to make sure they are sent even on install. If you need to send them with an install but can only obtain the needed values after launch, it's possible to [delay](#delay-start) the first launch of the Adjust SDK to allow for this behavior.
-
-### <a id="session-callback-parameters"></a>Session callback parameters
-
-The same callback parameters that are registered for [events](#callback-parameters) can also be saved to be sent with every event or session of the Adjust SDK.
-
-Session callback parameters have a similar interface to event callback parameters. Except that, instead of adding the key and its value to an event, they are added through a call to the `addSessionCallbackParameter` method of the `Adjust` instance:
-
-```js
-Adjust.addSessionCallbackParameter("foo", "bar");
+```ts
+removeGlobalCallbackParameter(key: string): void
 ```
 
-Session callback parameters will be merged with the callback parameters added to an event. The callback parameters added to an event take precedence over the session callback parameters. This means that, when adding a callback parameter to an event with the same key as one added from the session, the callback parameter added to the event will prevail.
-
-It's possible to remove a specific session callback parameter by passing the desired key to the `removeSessionCallbackParameter` method of the `Adjust` instance:
+You can remove specific global callback parameters if they're no longer required. To do this, pass the parameter `key` to the `removeGlobalCallbackParameter` method.
 
 ```js
-Adjust.removeSessionCallbackParameter("foo");
+Adjust.removeGlobalCallbackParameter("key");
 ```
 
-If you wish to remove all keys and values from the session callback parameters, you can reset them with the `resetSessionCallbackParameters` method of the `Adjust` instance:
+#### <a id="reset-global-callback-parameters"></a>Reset global callback parameters
 
-```js
-Adjust.resetSessionCallbackParameters();
+```ts
+removeGlobalCallbackParameters(): void
 ```
 
-### <a id="session-partner-parameters"></a>Session partner parameters
-
-In the same way that there are [session callback parameters](#session-callback-parameters) that are sent with every event or session of the Adjust SDK, there are also session partner parameters.
-
-These will be transmitted to network partners that you have integrated and activated in your Adjust [dashboard].
-
-Session partner parameters have a similar interface to event partner parameters. Except that, instead of adding the key and its value to an event, they are added through a call to the `addSessionPartnerParameter` method of the `Adjust` instance:
+You can remove all global parameters if they're no longer required. To do this, call the `removeGlobalCallbackParameters` method.
 
 ```js
-Adjust.addSessionPartnerParameter("foo", "bar");
+Adjust.removeGlobalCallbackParameters();
 ```
 
-The session partner parameters will be merged with the partner parameters added to an event. The partner parameters added to an event take precedence over the session partner parameters. This means that, when adding a partner parameter to an event with the same key as one added from the session, the partner parameter added to the event will prevail.
+### <a id="global-partner-parameters"></a>Global partner parameters
 
-It's possible to remove a specific session partner parameter by passing the desired key to the `removeSessionPartnerParameter` method of the `Adjust` instance:
+You can send extra information to your network partners by adding [partner parameters](https://help.adjust.com/en/article/data-sharing-ad-network#map-parameters).
 
-```js
-Adjust.removeSessionPartnerParameter("foo");
+Adjust sends partner parameters to [external partners](https://help.adjust.com/en/partner-setup) you've set up. This information is useful for more granular analysis and retargeting purposes. Adjust's servers forward these parameters once you've set them up and enabled them for a partner.
+
+> **Note:** Partner parameters don't appear in raw data by default. You can add the `{partner_parameters}` placeholder to receive them as a single string.
+
+#### <a id="add-global-partner-parameters"></a>Add global partner parameters
+
+```ts
+addGlobalPartnerParameter(key: string, value: string): void
 ```
 
-If you wish to remove all keys and values from the session partner parameters, you can reset them with the `resetSessionPartnerParameters` method of the `Adjust` instance:
+Send partner parameters with your session by calling the `addGlobalPartnerParameter` method with `string` key-value arguments. You can add multiple parameters by calling this method multiple times.
 
 ```js
-Adjust.resetSessionPartnerParameters();
+Adjust.addGlobalCallbackParameter("key", "value");
 ```
 
-### <a id="delay-start"></a>Delay start
+#### <a id="remove-global-partner-parameters"></a>Remove global partner parameters
 
-Delaying the start of the Adjust SDK allows your app some time to obtain session parameters, such as unique identifiers, to be sent on install.
-
-Set the initial delay time, in seconds, with the `setDelayStart` field of the `AdjustConfig` instance:
-
-```js
-adjustConfig.setDelayStart(5.5);
+```ts
+removeGlobalPartnerParameter(key: string): void
 ```
 
-In this case, the Adjust SDK not send the initial install session and any events created for 5.5 seconds. Once this time has elapsed, or if you call `sendFirstPackages()` of the `Adjust` instance in the meantime, every session parameter will be added to the delayed install session and events and the Adjust SDK will resume as usual.
-
-**The maximum start time delay of the Adjust SDK is 10 seconds**.
-
-### <a id="attribution-callback"></a>Attribution callback
-
-You can register a listener to be notified of tracker attribution changes. Due to the different sources considered for attribution, this information cannot be provided synchronously. The simplest way to achieve this is to create a single anonymous listener which is going to be called **each time a user's attribution value changes**. Use the `AdjustConfig` instance, before starting the SDK, attribution callback method:
+You can remove specific global partner parameters if they're no longer required. To do this, pass the parameter key to the `removeGlobalPartnerParameter` method.
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
+Adjust.removeGlobalPartnerParameter("key");
+```
 
-adjustConfig.setAttributionCallback(function(attribution) {
-    // Printing all attribution properties.
-    Ti.API.info("Attribution changed!");
-    Ti.API.info("Tracker token = " + attribution.trackerToken);
-    Ti.API.info("Tracker name = " + attribution.trackerName);
-    Ti.API.info("Network = " + attribution.network);
-    Ti.API.info("Campaign = " + attribution.campaign);
-    Ti.API.info("Adgroup = " + attribution.adgroup);
-    Ti.API.info("Creative = " + attribution.creative);
-    Ti.API.info("Click label = " + attribution.clickLabel);
-    Ti.API.info("Adid = " + attribution.adid);
+#### <a id="reset-global-partner-parameters"></a>Reset global partner parameters
+
+```ts
+removeGlobalPartnerParameters(): void
+```
+
+You can remove all global partner parameters if they're no longer required. To do this, call the `resetGlobalPartnerParameters` method.
+
+```js
+Adjust.removeGlobalPartnerParameters();
+```
+
+## <a id="page-deep-links"></a>Deep linking
+
+You can create deep links to take users to specific pages in your app. The Adjust SDK uses different logic depending on if the user already has your app installed on their device:
+
+- Direct deep linking: occurs if the user already has your app installed. The link takes the user to the page specified in the link
+- Deferred deep linking: occurs if the user doesn't have your app installed. The link takes the user to a storefront to install your app first. After the user installs the app, it opens to the page specified in the link.
+
+The SDK can read deep link data after a user opens your app from a link.
+
+### <a id="set-up-deep-linking"></a>Set up deep linking
+
+To use deep links with the Adjust SDK, you first need to enable the opening and reading of deep link information in your app.
+
+#### <a id="android-url-scheme"></a>Android: custom URL scheme
+
+Add an `intent-filter` with your custom URL scheme to the main activity of your app in the `<android>` section of your `tiapp.xml` file:
+
+```xml
+<android xmlns:android="http://schemas.android.com/apk/res/android">
+   <manifest>
+      <application>
+         <activity android:name=".YourAppActivity">
+            <intent-filter>
+               <action android:name="android.intent.action.MAIN" />
+               <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+               <data android:scheme="your-scheme" />
+               <action android:name="android.intent.action.VIEW" />
+               <category android:name="android.intent.category.DEFAULT" />
+               <category android:name="android.intent.category.BROWSABLE" />
+            </intent-filter>
+         </activity>
+      </application>
+   </manifest>
+</android>
+```
+
+Replace `YourAppActivity` with the name of your main activity and `your-scheme` with your custom URL scheme.
+
+#### <a id="ios-url-scheme"></a>iOS: custom URL scheme
+
+Add your custom URL scheme to the `<plist>` section of your `tiapp.xml` file:
+
+```xml
+<ios>
+   <plist>
+      <dict>
+         <key>CFBundleURLTypes</key>
+         <array>
+            <dict>
+               <key>CFBundleURLName</key>
+               <string>your.bundle.id</string>
+               <key>CFBundleURLSchemes</key>
+               <array>
+                  <string>your-scheme</string>
+               </array>
+            </dict>
+         </array>
+      </dict>
+   </plist>
+</ios>
+```
+
+#### <a id="ios-universal-links"></a>iOS: universal links
+
+Enable universal links for your app in the Adjust dashboard as described in the [iOS SDK guide](https://dev.adjust.com/en/sdk/ios/features/deep-links/direct). Then add the associated domain from the dashboard to the `<entitlements>` section of your `tiapp.xml` file:
+
+```xml
+<ios>
+   <entitlements>
+      <dict>
+         <key>com.apple.developer.associated-domains</key>
+         <array>
+            <string>applinks:example.adj.st</string>
+         </array>
+      </dict>
+   </entitlements>
+</ios>
+```
+
+Replace `example.adj.st` with the universal link domain from the dashboard.
+
+#### <a id="read-deep-links"></a>Read deep links in your app
+
+When a user opens your app from a deep link, read the link with Titanium's APIs and pass it to the Adjust SDK:
+
+```js
+function handleDeeplink(url) {
+   if (url) {
+      Adjust.processDeeplink(new AdjustDeeplink(url));
+   }
+}
+
+if (OS_IOS) {
+   // App launched from a link
+   handleDeeplink(Ti.App.arguments.url);
+   // App already running and opened from a custom URL scheme link
+   Ti.App.iOS.addEventListener("handleurl", function (e) {
+      handleDeeplink(e.launchOptions.url);
+   });
+   // Universal links
+   Ti.App.iOS.addEventListener("continueactivity", function (e) {
+      if (e.activityType === "NSUserActivityTypeBrowsingWeb") {
+         handleDeeplink(e.webpageURL);
+      }
+   });
+} else if (OS_ANDROID) {
+   var rootActivity = Ti.Android.rootActivity;
+   // App launched from a link
+   handleDeeplink(rootActivity.intent.data);
+   // App already running and opened from a link
+   rootActivity.addEventListener("newintent", function (e) {
+      handleDeeplink(e.intent.data);
+   });
+}
+```
+
+`OS_IOS` and `OS_ANDROID` are Alloy constants. In a classic app, check `Ti.Platform.osname` instead.
+
+### <a id="deferred-deep-linking"></a>Deferred deep linking
+
+#### <a id="disable-deferred-deep-linking"></a>Disable deferred deep linking
+
+```ts
+disableDeferredDeeplinkOpening(): void
+```
+
+The SDK opens deferred deep links by default. You can configure this by calling the `disableDeferredDeeplinkOpening` method.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.disableDeferredDeeplinkOpening();
+
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="set-up-a-deferred-deep-link-delegate"></a>Set up a deferred deep link delegate
+
+```ts
+setDeferredDeeplinkCallback(deferredDeeplinkCallback: (deeplink: string) => void): void
+```
+
+You can configure the Adjust SDK to call a delegate function when it receives a deferred deep link. This delegate function receives the deep link as a `string` argument.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setDeferredDeeplinkCallback(function (deeplink) {
+   console.log("Deferred deep link URL content: " + deeplink);
 });
 
-Adjust.start(adjustConfig);
+Adjust.initSdk(adjustConfig);
 ```
 
-Within the listener function you have access to the `attribution` parameters. Here is a quick summary of their properties:
+#### <a id="deep-links-example"></a>Example
 
-- `trackerToken`    the tracker token of the current attribution
-- `trackerName`     the tracker name of the current attribution
-- `network`         the network grouping level of the current attribution
-- `campaign`        the campaign grouping level of the current attribution
-- `adgroup`         the ad group grouping level of the current attribution
-- `creative`        the creative grouping level of the current attribution
-- `clickLabel`      the click label of the current attribution
-- `adid`            the Adjust device identifier
-
-Please make sure to consider our [applicable attribution data policies][attribution-data].
-
-### <a id="session-event-callbacks"></a>Session and event callbacks
-
-You can register a callback to be notified of successfully tracked and failed events and/or sessions.
-
-Follow the same steps as for attribution callbacks to implement the following callback function for successfully tracked events:
+This example shows how to log a deep link address when the user opens a deferred deep link.
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
-
-adjustConfig.setEventTrackingSuccessCallback(function(eventSuccess) {
-    // Printing all event success properties.
-    Ti.API.info("Event tracking succeeded!");
-    Ti.API.info("Message: " + eventSuccess.message);
-    Ti.API.info("Timestamp: " + eventSuccess.timestamp);
-    Ti.API.info("Adid: " + eventSuccess.adid);
-    Ti.API.info("Event token: " + eventSuccess.eventToken);
-    Ti.API.info("Callback Id: " + eventSuccess.callbackId);
-    Ti.API.info("JSON response: " + eventSuccess.jsonResponse);
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.setDeferredDeeplinkCallback(function(deeplink) {
+    console.log("Deferred deep link URL: " + deeplink);
 });
 
-Adjust.start(adjustConfig);
+Adjust.initSdk(adjustConfig);
 ```
 
-The following callback function for failed events:
+### <a id="reattribution-via-deep-links"></a>Reattribution via deep links
+
+```ts
+processDeeplink(adjustDeeplink: AdjustDeeplink): void
+```
+
+Adjust enables you to run re-engagement campaigns using deep links. For more information, check out how to set up [Deep links in Campaign Lab](https://help.adjust.com/en/article/deep-links).
+
+To reattribute your user, you need to call the `processDeeplink` method when the app receives deep link content. The Adjust SDK then looks for new attribution data within the deep link. If the SDK finds new information, it forwards the information to Adjust's servers for reattribution. See [Read deep links in your app](#read-deep-links) for how to get the link in Titanium.
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
+Adjust.processDeeplink(new AdjustDeeplink(url));
+```
 
-adjustConfig.setEventTrackingFailureCallback(function(eventFailure) {
-    // Printing all event failure properties.
-    Ti.API.info("Event tracking failed!");
-    Ti.API.info("Message: " + eventFailure.message);
-    Ti.API.info("Timestamp: " + eventFailure.timestamp);
-    Ti.API.info("Adid: " + eventFailure.adid);
-    Ti.API.info("Event token: " + eventFailure.eventToken);
-    Ti.API.info("Callback Id: " + eventFailure.callbackId);
-    Ti.API.info("Will retry: " + eventFailure.willRetry);
-    Ti.API.info("JSON response: " + eventFailure.jsonResponse);
+### <a id="enable-linkme"></a>Enable LinkMe
+
+```ts
+enableLinkMe(): void
+```
+
+The Adjust SDK lets you copy deep link information from the device pasteboard. When combined with Adjust’s LinkMe solution, this feature enables deferred deep linking on devices running iOS 15 and above.
+
+> **Important:** The Adjust SDK checks the pasteboard when a user opens the app for the first time. The device displays a dialog asking if the user wants to allow the app to read the pasteboard.
+
+When a user clicks on a LinkMe URL they have the option to copy the link information to their system pasteboard. You can use the Adjust SDK to read the system pasteboard for deep link information. If deep link information is present, the SDK forwards the user to the correct page in your app.
+
+To enable pasteboard checking in your app, call the `enableLinkMe` method on your config object:
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.enableLinkMe();
+
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="handling-deeplinks-with-referrer"></a>Handling Deeplinks with Referrer
+
+An optional referrer URL used to track source of the deeplink or app open for better attribution or reattribution and deep linking. For example, channels like SEO / Organic Search, Adjust links are not directly used. If the client's root domain has Android App Links implemented and triggers an app opening, For such channels, we may have to rely on signals coming from the referrer URL to attribute or reattribute users.
+
+If your app is able to obtain this information internally (see how it's done on [iOS](https://dev.adjust.com/en/sdk/ios/features/deep-links/direct#handling-deeplinks-with-referrer) and [Android](https://dev.adjust.com/en/sdk/android/features/deep-links#handling-deeplinks-with-referrer)), you can pass the referrer information to the SDK as described below:
+
+```js
+var adjustDeeplink = new AdjustDeeplink("DeepLinkThatLaunchedAnApp");
+adjustDeeplink.setReferrer("Referrer");
+
+Adjust.processDeeplink(adjustDeeplink);
+```
+
+## <a id="page-short-links"></a>Resolve short branded links
+
+Adjust's [link shortener solution](https://help.adjust.com/en/article/short-branded-links) converts your complex and long links into cleaner and shorter links. The shortened links retain deep link and campaign information, and route users to the app store, if they don't have your app installed.
+
+Use the method described in this section to resolve your short links.
+
+### <a id="set-up-deep-linking-in-the-adjust-sdk"></a>Set up deep linking in the Adjust SDK
+
+In the Adjust SDK, add support for the following:
+
+- [URI schemes](#page-deep-links)
+- [Deferred deep linking](#deferred-deep-linking)
+
+> **Note:** You don't need to set up LinkMe or Link resolution to use Adjust’s link shortener solution.
+
+### <a id="set-up-the-adjust-sdk-to-resolve-short-links"></a>Set up the Adjust SDK to resolve short links
+
+```ts
+processAndResolveDeeplink(adjustDeeplink: AdjustDeeplink, callback: (resolvedLink: string) => void): void
+```
+
+Call the `processAndResolveDeeplink` method to resolve a short Adjust link URL that deep linked users into your app.
+
+```js
+Adjust.processAndResolveDeeplink(
+   new AdjustDeeplink("url"),
+   function (resolvedLink) {
+      console.log("Resolved link = " + resolvedLink);
+   },
+);
+```
+
+In case the link you sent to `processAndResolveDeeplink` method was shortened, `resolvedLink` returns the extended original link. In case the link you passed to the method wasn't shortened, then `resolvedLink` contains the same link you have passed.
+
+## <a id="page-device-info"></a>Get device information
+
+The Adjust SDK contains helper methods that return device information. Use these methods to add details to your callbacks and improve your reporting.
+
+### <a id="adjust-device-identifier"></a>Adjust device identifier
+
+```js
+getAdid(callback: (adid: string) => void): void
+```
+
+Adjust generates a unique Adjust Device ID (ADID) for each device. Call the `getAdid` method to return this ID as a `string`.
+
+```js
+Adjust.getAdid(function (adid) {
+   // Use adid value.
 });
-
-Adjust.start(adjustConfig);
 ```
 
-For successfully tracked sessions:
+### <a id="adjust-device-identifier-timeout"></a>Adjust device identifier with timeout
+
+```ts
+getAdidWithTimeout(timeoutInMilliseconds: number, callback: (adid: string | null) => void): void
+```
+
+You can also request the ADID asynchronously by calling the `getAdidWithTimeout` method. Pass a timeout in milliseconds and a callback function.
+
+If the SDK retrieves the ADID within the specified timeout, it supplies the value to your callback as a `string`. Otherwise, it passes `null`.
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
-
-adjustConfig.setSessionTrackingSuccessCallback(function(sessionSuccess) {
-    // Printing all session success properties.
-    Ti.API.info("Session tracking succeeded!");
-    Ti.API.info("Message: " + sessionSuccess.message);
-    Ti.API.info("Timestamp: " + sessionSuccess.timestamp);
-    Ti.API.info("Adid: " + sessionSuccess.adid);
-    Ti.API.info("JSON response: " + sessionSuccess.jsonResponse);
+Adjust.getAdidWithTimeout(timeoutMs, function (adid) {
+   // Use adid value.
 });
-
-Adjust.start(adjustConfig);
 ```
 
-And for failed sessions:
+### <a id="id-for-advertisers"></a>ID For Advertisers
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
+getIdfa(callback: (idfa: string) => void): void
+```
 
-adjustConfig.setSessionTrackingFailureCallback(function(sessionFailure) {
-    // Printing all session failure properties.
-    Ti.API.info("Session tracking failed!");
-    Ti.API.info("Message: " + sessionFailure.message);
-    Ti.API.info("Timestamp: " + sessionFailure.timestamp);
-    Ti.API.info("Adid: " + sessionFailure.adid);
-    Ti.API.info("Will retry: " + sessionFailure.willRetry);
-    Ti.API.info("JSON response: " + sessionFailure.jsonResponse);
+The ID for Advertisers (IDFA) is a device-specific identifier for Apple devices. Call the `getIdfa` method to return this ID as a `string`.
+
+```js
+Adjust.getIdfa(function (idfa) {
+   // Use idfa value.
 });
-
-Adjust.start(adjustConfig);
 ```
 
-The callback functions will be called after the SDK tries to send a package to the server. Within the callback you have access to a response data object specifically for the callback. Here is a quick summary of the session response data properties:
-
-- `var message` the message from the server or the error logged by the SDK
-- `var timestamp` timestamp from the server
-- `var adid` a unique device identifier provided by Adjust
-- `var jsonResponse` the JSON object with the response from the server
-
-Both event response data objects contain:
-
-- `var eventToken` the event token, if the package tracked was an event
-- `var callbackId` the custom defined callback ID set on event object.
-
-And both event and session failed objects also contain:
-
-- `var willRetry` indicates there will be an attempt to resend the package at a later time
-
-### <a id="disable-tracking"></a>Disable tracking
-
-You can disable the Adjust SDK from tracking by invoking the `setEnabled` method of the `Adjust` instance with the enabled parameter set to `false`. This setting is **remembered between sessions**, but it can only be activated after the first session.
+### <a id="id-for-vendors"></a>ID For Vendors
 
 ```js
-Adjust.setEnabled(false);
+getIdfv(callback: (idfv: string) => void): void
 ```
 
-You can verify if the Adjust SDK is currently active with the `isEnabled` method of the `Adjust` instance. It is always possible to activate the Adjust SDK by invoking the `setEnabled` with the parameter set to `true`.
-
-### <a id="offline-mode"></a>Offline mode
-
-You can put the Adjust SDK in offline mode to suspend transmissions to our servers while retaining tracked data to be sent later. When in offline mode, all information is saved in a file, so it is best not to trigger too many events.
-
-You can activate offline mode by calling the `setOfflineMode` method of the `Adjust` instance with `true`.
+The ID for Vendors (IDFV) is a vendor-specific identifier for Apple devices. Call the `getIdfv` method to return this ID as a `string`.
 
 ```js
-Adjust.setOfflineMode(true);
+Adjust.getIdfv(function (idfv) {
+   // Use idfv value.
+});
 ```
 
-Conversely, you can deactivate offline mode by calling `setOfflineMode` with`false`. When the Adjust SDK is put back in online mode, all saved information is sent to our servers with the correct time information.
-
-Unlike disabling tracking, **this setting is not remembered** between sessions. This means that the SDK is in online mode whenever it is started, even if the app was terminated in offline mode.
-
-### <a id="event-buffering"></a>Event buffering
-
-If your app makes heavy use of event tracking, you might want to delay some HTTP requests in order to send them in one batch every minute. You can enable event buffering with your `AdjustConfig` instance by calling the `setEventBufferingEnabled` method:
+### <a id="google-play-services-advertising-id"></a>Google Play Services Advertising ID
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
-
-adjustConfig.setEventBufferingEnabled(true);
-
-Adjust.start(adjustConfig);
+getGoogleAdId(callback: (googleAdId: string) => void): void
 ```
 
-### <a id="gdpr-forget-me"></a>GDPR right to be forgotten
+The Google Play Services Advertising ID (GPS ADID) is a device-specific identifier for Android devices.
 
-In accordance with article 17 of the EU's General Data Protection Regulation (GDPR), you can notify Adjust when a user has exercised their right to be forgotten. Calling the following method will instruct the Adjust SDK to communicate the user's choice to be forgotten to the Adjust backend:
+Users can opt out of sharing their GPS ADID by toggling the "Opt out of Ads Personalization" setting on their device. When a user enables this setting, the Adjust SDK returns a string of zeros when trying to read the GPS ADID.
+
+You can access this value by calling the `getGoogleAdId` method in a background thread. Assign a delegate function to access the GPS ADID value.
+
+```js
+Adjust.getGoogleAdId(function (googleAdId) {
+   // Use googleAdId string value.
+});
+```
+
+### <a id="amazon-advertiser-id"></a>Amazon Advertiser ID
+
+```js
+getAmazonAdId(callback: (amazonAdId: string) => void): void
+```
+
+The Amazon Advertising ID (Amazon Ad ID) is a device-specific identifier for Android devices. Call the `getAmazonAdId` method to return this ID as a `string`.
+
+```js
+Adjust.getAmazonAdId(function (amazonAdId) {
+   // Use amazonAdId string value.
+});
+```
+
+## <a id="page-privacy"></a>Set up privacy features
+
+The Adjust SDK contains features that you can use to handle user privacy in your app.
+
+### <a id="send-erasure-request"></a>Send erasure request
+
+```ts
+gdprForgetMe(): void
+```
+
+The EU’s General Data Protection Regulation (GDPR) and similar privacy laws worldwide (CCPA, LGPD, etc.) grant data subjects comprehensive rights when it comes to the processing of their personal data. These rights include, among others, the right to erasure (see [Art. 17 GDPR](https://gdpr.eu/article-17-right-to-be-forgotten/))([1](https://help.adjust.com/en/article/gdpr#ref-1)). As a data processor, Adjust is obliged to support you (the data controller) in the processing of such requests from your (app) users.
+
+You can send the user's erasure request to Adjust by calling the `gdprForgetMe` method. Once Adjust has been notified:
+
+- Adjust will permanently delete all of the user’s historical personal data from its internal systems and database.
+- Adjust will no longer receive data from this user/device via the Adjust SDK.([2](https://help.adjust.com/en/article/gdpr#ref-2))
 
 ```js
 Adjust.gdprForgetMe();
 ```
 
-Upon receiving this information, Adjust will erase the user's data and the Adjust SDK will stop tracking the user. No requests from this device will be sent to Adjust in the future.
+### <a id="third-party-sharing-for-specific-users"></a>Third-party sharing for specific users
 
-### <a id="disable-third-party-sharing"></a>Disable third-party sharing for specific users
+You can use the Adjust SDK to record when a user changes their third-party sharing settings. Third party sharing settings are configured using the `AdjustThirdPartySharing` class.
 
-You can now notify Adjust when a user has exercised their right to stop sharing their data with partners for marketing purposes, but has allowed it to be shared for statistics purposes. 
+> **Important:** In order to record the third-party sharing settings since the beginning, you need to call the `Adjust.trackThirdPartySharing` API before SDK initialization.
 
-Call the following method to instruct the Adjust SDK to communicate the user's choice to disable data sharing to the Adjust backend:
+#### <a id="instantiate-an-adjustthirdpartysharing-object"></a>Instantiate an AdjustThirdPartySharing object
 
-
-```cs
-Adjust.disableThirdPartySharing();
+```ts
+constructor(isEnabled: boolean | null)
 ```
 
-Upon receiving this information, Adjust will block the sharing of that specific user's data to partners and the Adjust SDK will continue to work as usual.
+To enable or disable third party sharing with the Adjust SDK, you need to instantiate an `AdjustThirdPartySharing` object. This object contains variables that control how third party sharing is handled by Adjust.
 
-### <a id="sdk-signature"></a>SDK signature
- 
-An account manager must activate the Adjust SDK signature. Contact Adjust support (support@adjust.com) if you are interested in using this feature.
- 
-If the SDK signature has already been enabled on your account and you have access to App Secrets in your Adjust Dashboard, please use the method below to integrate the SDK signature into your app.
+To instantiate a third party sharing object, create a new `AdjustThirdPartySharing` instance and pass the following parameters:
 
-An App Secret is set by passing all secret parameters (`secretId`, `info1`, `info2`, `info3`, `info4`) to `setAppSecret` method of `AdjustConfig` instance:
+- `isEnabled` (`boolean` or `null`): Whether third party sharing is enabled. Pass `true` to enable third party sharing or `false` to disable third party sharing. If you just want to adjust partner sharing settings for the current state of `isEnabled` toggle, pass `null`.
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
+var adjustThirdPartySharing = new AdjustThirdPartySharing(true);
 
-adjustConfig.setAppSecret(secretId, info1, info2, info3, info4);
-
-Adjust.create(adjustConfig);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
-### <a id="background-tracking"></a>Background tracking
+> **Note:** If you set the `isEnabled` property to `false`, Adjust stops sharing the user's data with third parties. The Adjust SDK continues to work as expected.
 
-The default behavior of the Adjust SDK is to **pause sending HTTP requests while the app is in the background**. You can change this in your `AdjustConfig` instance by calling the `setSendInBackground` method:
+Once you've instantiated your `AdjustThirdPartySharing` object, you can send the information to Adjust by calling the `Adjust.trackThirdPartySharing` method with your `AdjustThirdPartySharing` instance as an argument.
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
+var adjustThirdPartySharing = new AdjustThirdPartySharing(false);
 
-adjustConfig.setSendInBackground(true);
-
-Adjust.start(adjustConfig);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
-If nothing is set here, sending in background is **disabled by default**.
+#### <a id="send-granular-information"></a>Send granular information
 
-### <a id="device-ids"></a>Device IDs
+```ts
+addGranularOption(partnerName: string, key: string, value: string): void
+```
 
-Certain services (such as Google Analytics) require you to coordinate device and client IDs in order to prevent duplicate reporting.
+You can attach granular information when a user updates their third-party sharing preferences. Use this information to communicate more detail about a user's decision. To do this, call the `addGranularOption` method with the following parameters:
 
-### <a id="di-idfa"></a>iOS Advertising Identifier
-
-To obtain the IDFA, call the `getIdfa` method of the `Adjust` instance. You need to pass a callback to that method in order to obtain the value:
+- `partnerName` (`string`): The name of the partner for whom the granular option applies.
+- `key` (`string`): The option key.
+- `value` (`string`): The option value.
 
 ```js
-Adjust.getIdfa(function(idfa) {
-    // Use idfa value.
-});
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+
+adjustThirdPartySharing.addGranularOption("PartnerA", "key", "value");
+
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
+##### <a id="manage-facebook-limited-data-use"></a>Manage Facebook Limited Data Use
 
-### <a id="di-gps-adid"></a>Google Play Services advertising identifier
+> **Important:** The Adjust SDK sends information to Facebook as soon as the app is installed. You need to make sure you call this method **before** initializing the SDK.
 
-The Google Play Services Advertising Identifier (Google advertising ID) is a unique identifier for a device. Users can opt out of sharing their Google advertising ID by toggling the "Opt out of Ads Personalization" setting on their device. When a user has enabled this setting, the Adjust SDK returns a string of zeros when trying to read the Google advertising ID.
+Facebook provides a feature called Limited Data Use (LDU) to comply with the California Consumer Privacy Act (CCPA). This feature enables you to notify Facebook when a California-based user is opted out of the sale of data. You can also use it if you want to opt all users out by default.
 
-> **Important**: If you are targeting Android 12 and above (API level 31), you need to add the [`com.google.android.gms.AD_ID` permission](#gps-adid-permission) to your app. If you do not add this permission, you will not be able to read the Google advertising ID even if the user has not opted out of sharing their ID.
+You can update the Facebook LDU status by passing the following arguments to the `addGranularOption` method:
 
-If you need to obtain the Google advertising ID, you can call the `getGoogleAdId` method of the `Adjust` instance. You need to pass a callback to that method in order to obtain the value:
+| Parameter                         | Description                                                                                                                                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `partner_name`                    | Use `facebook` to toggle LDU.                                                                                                                                                                       |
+| `data_processing_options_country` | The country in which the user is located.<ul><li>`0`: Request that Facebook use geolocation.</li><li>`1`: United States of America.</li></ul>                                                       |
+| `data_processing_options_state`   | Notifies Facebook in which state the user is located.<ul><li>`0`: Request that Facebook use geolocation.</li><li>`1000`: California.</li><li>`1001`: Colorado</li><li>`1002`: Connecticut</li></ul> |
+
+> **Note:** If you call this method with a `0` value for **either** `data_processing_options_country` or `data_processing_options_state`, the Adjust SDK passes **both** fields back as `0`.
 
 ```js
-Adjust.getGoogleAdId(function(googleAdId) {
-    // Use googleAdId value.
-});
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+
+adjustThirdPartySharing.addGranularOption(
+   "facebook",
+   "data_processing_options_country",
+   "1",
+);
+adjustThirdPartySharing.addGranularOption(
+   "facebook",
+   "data_processing_options_state",
+   "1000",
+);
+
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
-Inside the callback method you will have access to the Google advertising ID through the `googleAdId` variable.
+##### <a id="provide-consent-data-to-google-digital-markets-act-compliance"></a>Provide consent data to Google (Digital Markets Act compliance)
 
-### <a id="di-fire-adid"></a>Amazon advertising identifier
+> **Important:** Passing these options is required if you use Google Ads or Google Marketing Platform and have users located in the European Economic Area (EEA).
 
-If you need to obtain the Amazon advertising ID, you can call the `getAmazonAdId` method on `Adjust` instance:
+To comply with the EU's Digital Markets Act (DMA), Google Ads and the Google Marketing Platform require explicit consent to receive Adjust’s attribution requests to their APIs. To communicate this consent, you need to add the following granular options to your third party sharing instance for the partner `google_dma`.
+
+| Key                  | Value                            | Description                                                                                                                                                                                                             |
+| -------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eea`                | `1` (positive) \| `0` (negative) | Informs Adjust whether users installing the app are within the European Economic Area.<br />This includes EU member states, Switzerland, Norway, Iceland and Slovenia.                                                  |
+| `ad_personalization` | `1` (positive) \| `0` (negative) | Informs Adjust whether users consented with being served personalized ads via Google Ads and/or Google Marketing Platform.<br />This parameter also informs the `npa` parameter reserved for Google Marketing Platform. |
+| `ad_user_data`       | `1` (positive) \| `0` (negative) | Informs Adjust whether users consented with their advertiser ID being leveraged for attribution purposes.                                                                                                               |
 
 ```js
-Adjust.getAmazonAdId(function(amazonAdId) {
-    // Use amazonAdId value.
-});
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addGranularOption("google_dma", "eea", "1");
+adjustThirdPartySharing.addGranularOption(
+   "google_dma",
+   "ad_personalization",
+   "1",
+);
+adjustThirdPartySharing.addGranularOption("google_dma", "ad_user_data", "1");
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
-### <a id="di-adid"></a>Adjust device identifier
+##### <a id="provide-consent-data-to-amazon-ads-digital-markets-act-compliance"></a>Provide consent data to Amazon Ads (Digital Markets Act compliance)
 
-For every device with your app installed on it, the Adjust backend generates a unique **Adjust device identifier** (**adid**). In order to obtain this identifier, call the `getAdid` method of the `Adjust` instance. You need to pass a callback to that method in order to obtain the value:
+> **Important:** Passing these options is required if you use Amazon Ads and have users located in the European Economic Area (EEA).
+
+To comply with the EU's Digital Markets Act (DMA), Amazon Ads requires explicit consent to receive Adjust’s attribution requests to their APIs. To communicate this consent, you need to add the following granular options to your third party sharing instance for the partner `amazon_dma`.
+
+| Key            | Value                            | Description                                                                                                                                                                                                                    |
+| -------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ad_user_data` | `1` (positive) \| `0` (negative) | Informs Amazon Ads whether users granted consent to personal data being shared for measurement purposes or not. The consent applies to all the Core Platform Services (CPS) advertisers have specified in their Amazon Ads UI. |
+| `ad_storage`   | `1` (positive) \| `0` (negative) | Informs whether users consented to Amazon Ads with storage related to advertising                                                                                                                                              |
 
 ```js
-Adjust.getAdid(function(adid) {
-    // Use adid value.
-});
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addGranularOption("amazon_dma", "ad_user_data", "1");
+adjustThirdPartySharing.addGranularOption("amazon_dma", "ad_storage", "1");
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
-**Note**: Information about the **adid** is only available after an app installation has been tracked by the Adjust backend. From that moment on, the Adjust SDK has information about the device **adid** and you can access it with this method. So, **it is not possible** to access the **adid** value before the SDK has been initialized and installation of your app has been successfully tracked.
+#### <a id="update-partner-settings"></a>Update partner sharing settings
 
-### <a id="set-external-device-id"></a>Set external device ID
+```ts
+addPartnerSharingSetting(partnerName: string, key: string, value: boolean): void
+```
 
-> **Note** If you want to use external device IDs, please contact your Adjust representative. They will talk you through the best approach for your use case.
+By default, Adjust shares all metrics with any partners you've configured in your app settings. You can use the Adjust SDK to update your third party sharing settings on a per-partner basis. To do this, call the `addPartnerSharingSetting` method with the following arguments:
 
-An external device identifier is a custom value that you can assign to a device or user. They can help you to recognize users across sessions and platforms. They can also help you to deduplicate installs by user so that a user isn't counted as multiple new installs.
+| Argument      | Data type | Description                                                                                                                                                                                  |
+| ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `partnerName` | `String`  | The partner ID. [Download the full list of available partners](https://assets.ctfassets.net/5s247im0esyq/5jhb3a1HH9BhVcxnfAuxWK/2ed006a17111c589a3e20c93595d2d4f/adjust-partner-modules.csv) |
+| `key`         | `String`  | The metric to share with the partner                                                                                                                                                         |
+| `value`       | `Boolean` | The user's decision                                                                                                                                                                          |
 
-You can also use an external device ID as a custom identifier for a device. This can be useful if you use these identifiers elsewhere and want to keep continuity.
+Use the `partnerName` argument to choose the partner scope whose metric sharing settings you want to disable or re-enable:
 
-Check out our [external device identifiers article](https://help.adjust.com/en/article/external-device-identifiers) for more information.
+- Pass `all` to update sharing for all partners, including SAN partners, module partners, and dynamic callbacks.
+- Pass the partner ID to update sharing for a specific partner. Partner IDs are supported for SAN and non-SAN partners, and are recommended.
+- Pass `dynamic_callbacks` to update sharing for dynamic callbacks.
 
-> **Note** This setting requires Adjust SDK v4.23.0 or later.
+> **Note:** For SAN modules, you can use the partner name instead of the partner ID. `partnerName` is kept for backward compatibility.
 
-To set an external device ID, assign the identifier to the `externalDeviceId` property of your config instance. Do this before you initialize the Adjust SDK.
+> **Note:** Partner Sharing Settings are also controlled with dynamic callbacks that Adjust can receive from the tracker link parameters like `install_callback`, `event_callback`, etc. For dynamic callbacks there exist a special partner selector key: `dynamic_callbacks`, which can be used to enable/disable dynamic callbacks sending.
+
+You can use the `key` to specify which metrics you want to disable or re-enable. If you want to enable/disable sharing all metrics, you can use the `all` key. The full list of available metrics is available below:
+
+- `ad_revenue`
+- `all`
+- `update`
+- `att_update`
+- `event`
+- `install`
+- `reattribution`
+- `reattribution_reinstall`
+- `reinstall`
+- `rejected_install`
+- `rejected_reattribution`
+- `sdk_click`
+- `sdk_info`
+- `session`
+- `subscription`
+- `uninstall`
+
+##### <a id="metrics-group"></a>Metrics group
+
+When you set a `false` value against a metric for a partner, Adjust stops sharing the metric along with all the child metrics under the group with the partner. These nested groups are:
+
+- session
+   - install
+      - rejected_install
+   - reinstall
+   - reattribution
+   - rejected_reattribution
+   - reattribution_reinstall
+
+Here,
+
+- If you disable sharing of `session`, all its child metrics will also be disabled.
+- If you disable sharing of `session` but enable `reattribution`, all its child metrics except `reattribution` will be disabled.
+- If you disable sharing of `session` but enable `install`, all the child metrics of `session` except `install` will be disabled. Child metrics of `install` will remain enabled.
+- If you enable sharing of `session` but disable `install`, all its child metrics of `session` except `install` will be enabled. Child metrics of `install` will remain disabled.
+
+> **Tip:** If you only want to share a few metrics with a partner, you can pass the `all` key with a `false` value to disable all sharing and then pass individual metrics with a `true` value to limit what you share.
+
+##### <a id="examples"></a>Examples
+
+If you want to stop sharing all metrics with a specific partner, pass the `all` key with a `false` value.
 
 ```js
-var adjustConfig = new AdjustConfig(appToken, environment);
-
-adjustConfig.setExternalDeviceId("{Your-External-Device-Id}");
-
-Adjust.start(adjustConfig);
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addPartnerSharingSetting("partner_id", "all", false);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
-> **Important**: You need to make sure this ID is **unique to the user or device** depending on your use-case. Using the same ID across different users or devices could lead to duplicated data. Talk to your Adjust representative for more information.
-
-If you want to use the external device ID in your business analytics, you can pass it as a session callback parameter. See the section on [session callback parameters](#session-callback-parameters) for more information.
-
-You can import existing external device IDs into Adjust. This ensures that the backend matches future data to your existing device records. If you want to do this, please contact your Adjust representative.
-
-### <a id="user-attribution"></a>User attribution
-
-As described in the [attribution callback section](#attribution-callback), this callback is triggered to provide you with information about a new attribution whenever it changes. If you want to access information about a user's current attribution at any other time, you can make a call to the `getAttribution` method of the `Adjust` instance:
+To re-enable sharing with a specific partner, pass the `all` key with a `true` value.
 
 ```js
-Adjust.getAttribution(function(attribution) {
-    // Use attribution object in same way like in attribution callback.
-});
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addPartnerSharingSetting("partner_id", "all", true);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
-**Note**: Information about current attribution is only available after an app installation has been tracked by the Adjust backend and the attribution callback has been triggered. From that moment on, the Adjust SDK has information about a user's attribution and you can access it with this method. So, **it is not possible** to access a user's attribution value before the SDK has been initialized and an attribution callback has been triggered.
+If you want to share data only with `partner_id`, you need to pass:
 
-### <a id="push-token"></a>Push token
-
-To send us the push notification token, add the following call to Adjust **whenever you get your token in the app or when it gets updated**:
+- `all` key for `all` partners with a `false` value to disable sharing all information for all the partners.
+- `all` key for `partner_id` with a `true` value to enable sharing all information for that partner explicitly.
 
 ```js
-Adjust.setPushToken("YourPushNotificationToken");
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addPartnerSharingSetting("all", "all", false);
+adjustThirdPartySharing.addPartnerSharingSetting("partner_id", "all", true);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
 ```
 
-Push tokens are used for Audience Builder and client callbacks, and they are required for the upcoming uninstall tracking feature.
+If you want to share only `session` data with `all` the partners, you need to pass:
 
-### <a id="pre-installed-trackers"></a>Pre-installed trackers
+- `all` key for `all` partners with a `false` value to disable sharing all information for all the partners.
+- `session` key for `all` partners with a `true` value to enable sharing `session` data and all its related "child" metrics for `all` the partners.
 
-If you want to use the Adjust SDK to recognize users whose devices came with your app pre-installed, follow these steps.
+```js
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addPartnerSharingSetting("all", "all", false);
+adjustThirdPartySharing.addPartnerSharingSetting("all", "session", true);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
+```
 
-1. Create a new tracker in your [dashboard].
-2. Open your app delegate and add set the default tracker of your `AdjustConfig` instance:
+If you want to share only `session` data with `partner_id`, you need to pass:
 
-    ```js
-    var adjustConfig = new AdjustConfig(appToken, environment);
+- `all` key for `all` partners with a `false` value to disable sharing all information for all the partners.
+- `session` key for `partner_id` with a `true` value to enable sharing `session` data and all its related "child" metrics for that partner.
 
-    adjustConfig.setDefaultTracker("{TrackerToken}");
-    
-    Adjust.start(adjustConfig);
-    ```
+```js
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addPartnerSharingSetting("all", "all", false);
+adjustThirdPartySharing.addPartnerSharingSetting("partner_id", "session", true);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
+```
 
-  Replace `{TrackerToken}` with the tracker token you created in step 1. Please note that the dashboard displays a tracker URL (including `http://app.adjust.com/`). In your source code, you should specify only the six-character token and not the entire URL.
+If you want to disable `dynamic_callbacks`, pass the `all` key with a `false` value.
 
-3. Build and run your app. You should see a line like the following in the app's log output:
+```js
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addPartnerSharingSetting(
+   "dynamic_callbacks",
+   "all",
+   false,
+);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
+```
 
-    ```
-    Default tracker: 'abc123'
-    ```
+You can stop or start sharing specific metrics by calling the `addPartnerSharingSetting` method multiple times with different keys. For example, if you only want to share event information with a partner, you can pass:
 
-### <a id="deeplinking"></a>Deeplinking
+- `all` with a `false` value to disable sharing all information.
+- `event` with a `true` value to enable event sharing
 
-If you are using the Adjust tracker URL with an option to deep link into your app from the URL, there is the possibility to get information about the deeplink URL and its content. There are two scenarios when it comes to deeplinking: standard and deferred:
+> **Note:** Specific keys always take priority over `all`. If you pass `all` with other keys, the individual key values override the `all` setting.
 
-- Standard deeplinking is when a user already has your app installed.
-- Deferred deeplinking is when a user does not have your app installed.
+```js
+var adjustThirdPartySharing = new AdjustThirdPartySharing(null);
+adjustThirdPartySharing.addPartnerSharingSetting("partner_id", "all", false);
+adjustThirdPartySharing.addPartnerSharingSetting("partner_id", "event", true);
+Adjust.trackThirdPartySharing(adjustThirdPartySharing);
+```
 
-### <a id="deeplinking-standard"></a>Standard deeplinking
+#### <a id="get-current-third-party-sharing-settings"></a>Get current third-party sharing settings
 
-Standard deeplinking is a platform-specific feature and in order to support it you need to add some additional settings to your app. If your user already has the app installed and hits the tracker URL with deeplink information in it, your application will be opened and the content of the deep link will be sent to your app so that you can parse it and decide what to do next. 
+After you send third-party sharing settings to Adjust, the response contains the current overall settings from the Adjust backend. You can access this information by calling a getter method or configuring a change callback.
 
-**Note for iOS**: With the introduction of iOS 9, Apple has changed the way deeplinking is handled in the app. Depending on which deeplinking scenario you want to use for your app (or if you want to use them both to support a wide range of devices), you need to set up your app to handle one or both of the following scenarios.
+##### <a id="getter-method-third-party-sharing-settings-timeout"></a>Getter method for third-party sharing settings with timeout
 
-### <a id="deeplinking-ios-old"></a>Deeplinking on iOS 8 and earlier
+```ts
+getThirdPartySharingSettingsWithTimeout(timeoutInMilliseconds: number, callback: (thirdPartySharingSettingsJson: string | null) => void): void
+```
 
-To support deeplink handling in your app for iOS 8 and earlier versions, you need to set a `Custom URL Scheme` setting for your iOS app.
+You can request the current third-party sharing settings with a timeout by calling `Adjust.getThirdPartySharingSettingsWithTimeout`, providing a timeout (in milliseconds) and a callback function. If the SDK has the settings available or receives them within the specified timeout, it passes a JSON string containing the third-party sharing settings to your callback. Otherwise, it passes `null`.
 
-You can do this by editing your app's `tiapp.xml` file. Locate the `<ios></ios>` section inside of its `<plist></plist>` section. It is a dictionary (it contains a `<dict></dict>` section) to which you need to add the following at the end of items list:
+```js
+Adjust.getThirdPartySharingSettingsWithTimeout(
+   timeoutInMilliseconds,
+   function (thirdPartySharingSettingsJson) {
+      // read thirdPartySharingSettingsJson
+   },
+);
+```
+
+##### <a id="trigger-a-function-when-third-party-sharing-settings-changes"></a>Trigger a function when third-party sharing settings change
+
+```ts
+setThirdPartySharingSettingsChangedCallback(callback: (thirdPartySharingSettings: AdjustThirdPartySharingSettings) => void): void
+```
+
+The SDK can listen for third-party sharing settings updates and call a function when it receives changed settings from the backend. The callback is triggered when the received settings differ from the latest cached settings.
+
+To configure this, set your callback function on your `AdjustConfig` instance before initializing the SDK.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setThirdPartySharingSettingsChangedCallback(
+   function (thirdPartySharingSettings) {
+      // read thirdPartySharingSettings.thirdPartySharingSettingsJson
+   },
+);
+
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="data-residency"></a>Data residency
+
+```ts
+setUrlStrategy(urlStrategyDomains: string[], useSubdomains: boolean, isDataResidency: boolean): void
+```
+
+The URL strategy feature allows you to set either:
+
+- The country in which Adjust stores your data (data residency).
+- The endpoint to which the Adjust SDK sends traffic (URL strategy).
+
+This is useful if you're operating in a country with strict privacy requirements. When you set your URL strategy, Adjust stores data in the selected data residency region or sends traffic to the chosen domain.
+
+To set your country of data residency, call the `setUrlStrategy` method on your `AdjustConfig` instance with the following parameter:
+
+- `urlStrategyDomains` (`string[]`): The array of the endpoints to which you want to send SDK traffic.
+- `useSubdomains` (`boolean`): Whether the domain should be treated as an Adjust domain. If `true`, the SDK will prefix the domains with Adjust-specific subdomains. If `false`, the SDK will use the provided domain as-is, without adding any prefixes.
+- `isDataResidency` (`boolean`): Whether the domain should be used for data residency.
+
+| IR: strategy              | Main and fallback domain          | Use sub domains | Is Data Residency |
+| ------------------------- | --------------------------------- | --------------- | ----------------- |
+| EU data residency         | `"eu.adjust.com"`                 | `true`          | `true`            |
+| Turkish data residency    | `"tr.adjust.com"`                 | `true`          | `true`            |
+| US data residency         | `"us.adjust.com"`                 | `true`          | `true`            |
+| China global URL strategy | `"adjust.world"`, `"adjust.com"`  | `true`          | `false`           |
+| China URL strategy        | `"adjust.cn"`, `"adjust.com"`     | `true`          | `false`           |
+| China only URL strategy   | `"adjust.cn"`                     | `true`          | `false`           |
+| India URL strategy        | `"adjust.net.in"`, `"adjust.com"` | `true`          | `false`           |
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.setUrlStrategy(["eu.adjust.com"], true, true);
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="consent-measurement-for-specific-users"></a>Consent measurement for specific users
+
+```ts
+trackMeasurementConsent(measurementConsent: boolean): void
+```
+
+If you're using [Data Privacy settings](https://help.adjust.com/en/article/manage-data-collection-and-retention) in your Adjust dashboard, you need to set up the Adjust SDK to work with them. This includes settings such as consent expiry period and user data retention period.
+
+To toggle this feature, call the `trackMeasurementConsent` method with the following argument:
+
+- `consentMeasurement` (`boolean`): Whether consent measurement is enabled (`true`) or not (`false`).
+
+When enabled, the SDK communicates the data privacy settings to Adjust's servers. Adjust's servers then applies your data privacy rules to the user. The Adjust SDK continues to work as expected.
+
+```js
+Adjust.trackMeasurementConsent(true);
+```
+
+### <a id="coppa-compliance"></a>COPPA compliance
+
+```ts
+enableCoppaCompliance(): void
+```
+
+If you need your app to be compliant with the Children's Online Privacy Protection Act (COPPA), call the `enableCoppaCompliance` method. This method performs the following actions:
+
+1. Disables third-party sharing **before** the user launches their first `session`.
+2. Prevents the SDK from reading device and advertising IDs (for example: `gps_adid` and `android_id`).
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.enableCoppaCompliance();
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="play-store-kids-apps-android-only"></a>Play Store Kids Apps (Android only)
+
+```ts
+enablePlayStoreKidsCompliance(): void
+```
+
+If your app targets users under the age of 13, and the install region **isn't** the USA, you need to mark it as a Kids App. This prevents the SDK from reading device and advertising IDs (for example: `gps_adid` and `android_id`).
+
+To mark your app as a Kids App, call the `enablePlayStoreKidsCompliance` method.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.enablePlayStoreKidsCompliance();
+
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="disable-device-ids-reading"></a>Disable device IDs reading
+
+The SDK provides several methods to restrict reading and tracking of various device identifiers. You can use these methods to comply with privacy regulations.
+
+> **Important:** Contact your Adjust representative to make sure that disabling any of these identifiers doesn't interfere with the features you rely on.
+
+#### <a id="disable-app-set-id-reading"></a>Disable App Set ID reading
+
+```ts
+disableAppSetIdReading(): void
+```
+
+By default, the Adjust SDK reads the App Set ID using the Google Play Services API if available. You can configure the SDK to disable reading of the App Set ID. To disable App Set ID reading, call the `disableAppSetIdReading` method on your `AdjustConfig` instance.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableAppSetIdReading();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-google-advertising-id-reading"></a>Disable Google Advertising ID reading
+
+```ts
+disableGoogleAdIdReading(): void
+```
+
+By default, the Adjust SDK reads the Google Advertising ID using the Google Play Services API if available. You can configure the SDK to disable reading of the Google Advertising ID. To disable Google Advertising ID reading, call the `disableGoogleAdIdReading` method on your `AdjustConfig` instance.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableGoogleAdIdReading();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-android-id-reading"></a>Disable Android ID reading
+
+```ts
+disableAndroidIdReading(): void
+```
+
+By default, the Adjust SDK reads the Android ID when needed. You can configure the SDK to disable reading of the Android ID. To disable Android ID reading, call the `disableAndroidIdReading` method on your `AdjustConfig` instance.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableAndroidIdReading();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-facebook-id-reading"></a>Disable Facebook ID reading
+
+```ts
+disableFbIdReading(): void
+```
+
+By default, the Adjust SDK reads the Facebook ID if available. You can configure the SDK to disable reading of the Facebook ID. To disable Facebook ID reading, call the `disableFbIdReading` method on your `AdjustConfig` instance.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableFbIdReading();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-fire-advertising-id-reading"></a>Disable Fire Advertising ID reading
+
+```ts
+disableFireAdIdReading(): void
+```
+
+By default, the Adjust SDK reads the Fire Advertising ID if available. You can configure the SDK to disable reading of the Fire Advertising ID. To disable Fire Advertising ID reading, call the `disableFireAdIdReading` method on your `AdjustConfig` instance.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableFireAdIdReading();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-device-ids-from-plugin-reading"></a>Disable device IDs reading from the plugins
+
+```ts
+disableDeviceIdsFromPluginsReading(): void
+```
+
+By default, the Adjust SDK reads device IDs using plugins when available. You can configure the SDK to disable reading of device IDs from plugins. To disable device IDs reading from plugins, call the `disableDeviceIdsFromPluginsReading` method on your `AdjustConfig` instance.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableDeviceIdsFromPluginsReading();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-reading-of-idfa"></a>Disable reading of IDFA
+
+```ts
+disableIdfaReading(): void
+```
+
+You can prevent the Adjust SDK from reading a device's IDFA by calling the `disableIdfaReading` method on your `AdjustConfig` instance. When you call this method, the Adjust SDK is prevented from reading the device's IDFA and sending it to Adjust.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableIdfaReading();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-reading-of-idfv"></a>Disable reading of IDFV
+
+```ts
+disableIdfvReading(): void
+```
+
+You can prevent the Adjust SDK from reading a device's IDFV by calling the `disableIdfvReading` method on your `AdjustConfig` instance. When you call this method, the Adjust SDK is prevented from reading the device's IDFV and sending it to Adjust.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableIdfvReading();
+Adjust.initSdk(adjustConfig);
+```
+
+#### <a id="disable-reading-of-all-device-ids"></a>Disable reading of all device IDs
+
+```ts
+disableDeviceIdsReading(): void
+```
+
+You can also configure the SDK to disable reading of all device IDs at once. To disable reading of all device IDs, call the `disableDeviceIdsReading` method on your `AdjustConfig` instance.
+
+This disables reading of all device IDs on both iOS and Android.
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableDeviceIdsReading();
+Adjust.initSdk(adjustConfig);
+```
+
+> **Important:** Contact your Adjust representative to make sure that disabling any of these identifiers doesn't interfere with the features you rely on.
+
+## <a id="page-att"></a>Set up App Tracking Transparency
+
+If you want to record the device's ID for Advertisers (IDFA), you must display a prompt to get your user's authorization. To do this, you need to include Apple's App Tracking Transparency (ATT) framework in your app. The Adjust SDK stores the user's authorization status and sends it to Adjust's servers with each request.
+
+### <a id="authorization-statuses"></a>Authorization statuses
+
+| Status                                              | Code | Description                                                             |
+| --------------------------------------------------- | ---- | ----------------------------------------------------------------------- |
+| `ATTrackingManagerAuthorizationStatusNotDetermined` | `0`  | The user hasn't responded to the access prompt yet                      |
+| `ATTrackingManagerAuthorizationStatusRestricted`    | `1`  | Access to app-related data is blocked at the device level               |
+| `ATTrackingManagerAuthorizationStatusDenied`        | `2`  | The user has denied access to app-related data for device measurement   |
+| `ATTrackingManagerAuthorizationStatusAuthorized`    | `3`  | The user has approved access to app-related data for device measurement |
+
+> **Note:** You might receive a status code of `-1` if the SDK is unable to retrieve the ATT (App Tracking Transparency) status.
+
+### <a id="att-authorization-wrapper"></a>ATT authorization wrapper
+
+```ts
+requestAppTrackingAuthorization(callback: (status: number) => void): void
+```
+
+The Adjust SDK contains a wrapper around [Apple's `requestTrackingAuthorizationWithCompletionHandler:` method](https://developer.apple.com/documentation/apptrackingtransparency/attrackingmanager/3547037-requesttrackingauthorizationwith). You can use this wrapper if you don't want to customize the ATT prompt.
+
+The callback method triggers when your user responds to the consent dialog. This method sends the user's consent status code to Adjust's servers. You can define responses to each status code within the callback function.
+
+iOS shows the dialog only while your app is active. If you call this method before that, for example in `alloy.js`, the SDK shows the dialog as soon as your app becomes active.
+
+You must specify text content for the ATT. To do this, add your text to the `NSUserTrackingUsageDescription` key in the `<plist>` section of your `tiapp.xml` file:
 
 ```xml
-<key>CFBundleURLTypes</key>
-<array>
-    <dict>
-        <key>CFBundleURLName</key>
-        <string>app.bundle.id</string>
-        <key>CFBundleURLSchemes</key>
-        <array>
-            <string>your-scheme</string>
-        </array>
-    </dict>
-</array>
+<ios>
+   <plist>
+      <dict>
+         <key>NSUserTrackingUsageDescription</key>
+         <string>Your text</string>
+      </dict>
+   </plist>
+</ios>
 ```
 
-Of course, you should replace the dummy values from our example above:
-
-- `app.bundle.id` should be your actual app bundle identifier.
-- `your-scheme` should be the custom URL scheme of your choice which you want your app to handle.
-
-After completing this, you have successfully added the handling of your chosen scheme by your app, and from this moment on, if a user clicks on a link that starts with `your-scheme://`, the user's device will open your app if it has it installed.
-
-In order to obtain information about the link that caused your app to open, you need to add some additional code. If your app is running in the iOS environment, you need to subscribe to the `resumed` event in order to obtain content from the link that opened your app. That can be done like this:
+> **Tip:** The Adjust SDK also records the consent status if you use a custom prompt. If you show your prompt before initialization, the SDK sends the status with the install event. If you show it after initialization, the SDK sends the status to Adjust's servers as soon as the user updates it.
 
 ```js
-if (OS_IOS) {
-    Ti.App.addEventListener('resumed', function() {
-		    var args = Ti.App.getArguments();
-
-		    if (args.url) {
-			      Ti.API.info("URL = " + args.url);
-		    }
-	  });
-}
+Adjust.requestAppTrackingAuthorization(function (status) {
+   console.log("Authorization status update!");
+   switch (status) {
+      case 0:
+         // ATTrackingManagerAuthorizationStatusNotDetermined case
+         break;
+      case 1:
+         // ATTrackingManagerAuthorizationStatusRestricted case
+         break;
+      case 2:
+         // ATTrackingManagerAuthorizationStatusDenied case
+         break;
+      case 3:
+         // ATTrackingManagerAuthorizationStatusAuthorized case
+         break;
+   }
+});
 ```
 
-The value of `args.url` represents an actual link that opened your iOS app.
+#### <a id="att-example"></a>Example
 
-By completing this, you should be able to handle direct deeplinking on **iOS 8 and earlier**.
-
-### <a id="deeplinking-ios-new"></a>Deeplinking on iOS 9 and later
-
-Starting from **iOS 9**, Apple has introduced suppressed support for the old style deeplinking with custom URL schemes, as described above, in favor of `universal links`. If you want to support deeplinking in your app for iOS 9 and higher, you need to add support for universal link handling.
-
-The first thing you need to do is to enable universal links for your app in the Adjust dashboard. Instructions on how to do that can be found in our native iOS SDK [README][enable-ulinks].
-
-**Note**: You can disregard any information in the README that states that you need to have a domain and website or you need to upload a file to the root of your domain: Adjust is taking care of this for you, and you can skip this chapter of the README.
-
-Enabling universal link handling in an iOS Titanium app is a bit trickier than adding support for custom URL scheme, because it contains some extra steps.
-
-After you have built your app for iOS, go to the `build/iphone` folder of your app's root folder. In there, you will find a file named `<YOUR_APP_NAME>.entitlements` which is autogenerated in the background by the `xcode-build` tool once you build your iOS app in Appcelerator Studio. Take this file and copy it to the `platform/ios` folder inside of your app's root folder. If this folder doesn't exist, feel free to add it. Open this file with a text editor, and you will notice that it has an XML structure where `plist` is the root element which contains `dict`. At the end of the dictionary items list, you need to add the universal link content which you generated in the Adjust dashboard. The part that you need to add looks like this:
-
-```xml
-<key>com.apple.developer.associated-domains</key>
-<array>
-    <string>applinks:abcd.adj.st</string>
-</array>
-```
-
-This is just an example, instead of `abcd.adj.st`, you should enter the universal link value from the dashboard.
-
-Once done, your entitlements file should look something like this:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <!-- ... -->
-    <key>com.apple.developer.associated-domains</key>
-    <array>
-		    <string>applinks:abcd.adj.st</string>
-    </array>
-</dict>
-</plist>
-```
-
-After completing this, you have successfully added support for handling Adjust universal links by your app and from this moment on, if a user clicks on a link that starts with `https://abcd.adj.st/`, the user's device will open your app if it is installed.
-
-In order to obtain information about the link that caused your app to open, you need to add some additional code. If your app is running in the iOS environment, you need to subscribe to the `continueactivity` event in order to obtain content from the link that opened your app. That can be done like this:
+This example shows how to log a human-readable description of the user's authorization status when they interact with a prompt.
 
 ```js
-if (OS_IOS) {
-    Ti.App.iOS.addEventListener('continueactivity', function(e) {
-        if (e.activityType === "NSUserActivityTypeBrowsingWeb"){
-            var deeplink = e.webpageURL;
-	
-            if (deeplink) {
-                Ti.API.info("URL = " + deeplink);
-            }
-        }
-    });
-}
+Adjust.requestAppTrackingAuthorization(function (status) {
+   console.log("Authorization status update!");
+   switch (status) {
+      case 0:
+         console.log("The user has not responded to the access prompt yet.");
+         break;
+      case 1:
+         console.log(
+            "Access to app-related data is blocked at the device level.",
+         );
+         break;
+      case 2:
+         console.log(
+            "The user has denied access to app-related data for device measurement.",
+         );
+         break;
+      case 3:
+         console.log(
+            "The user has approved access to app-related data for device measurement.",
+         );
+         break;
+   }
+});
 ```
 
-The value of the `deeplink` variable in the example above represents the actual link that opened your iOS app.
+### <a id="get-current-authorization-status"></a>Get current authorization status
 
-By completing this, you should be able to handle direct deeplinking on **iOS 9 and later**.
+```ts
+getAppTrackingAuthorizationStatus(callback: (status: number) => void): void
+```
 
+You can retrieve a user's current authorization status at any time. Call the `getAppTrackingAuthorizationStatus` method to return the authorization status code as a `number`.
 
-### <a id="deeplinking-android"></a>Deeplinking on Android
+```js
+Adjust.getAppTrackingAuthorizationStatus(function (status) {
+   // check status value
+});
+```
 
-In order to support deeplinking on your Android app, you need to add support for handling the custom URL scheme that you want to use to open your Android app.
+### <a id="custom-prompt-timing"></a>Custom prompt timing
 
-You can do this by editing your app's `tiapp.xml` file. In this file's `<android></android>` section, you need to ensure that certain modifications are made to your main app activity (or to the activity that you would like to be launched once your app is opened via a link with a custom URL scheme) via the resulting manifest file.
+```ts
+setAttConsentWaitingInterval(attConsentWaitingInterval: number): void
+```
 
-**Note**: In our example app, the name of the main activity is `AdjustexampleActivity`, so in the example code below this will be used.
+If your app includes an onboarding process or a tutorial, you may want to delay sending your user's ATT consent status until after the user has completed this process. To do this, you can set the `attConsentWaitingInterval` property to delay the sending of data for **up to 360 seconds** to give the user time to complete the initial onboarding. After the timeout ends or the user sets their consent status, the SDK sends all information it has recorded during the delay to Adjust's servers along with the user's consent status.
 
-You need to assign a custom URL scheme to the activity of your choice by adding `intent-filter` to it. Once added, your `<android></android>` section inside of the `tiapp.xml` file will look something like this:
+> **Note:** If the user closes the app before the timeout ends, or before they select their consent status, the timeout restarts when they reopen the app.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.setAttConsentWaitingInterval(30);
+
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="disable-att-framework"></a>Disable the usage of App Tracking Transparency
+
+```ts
+disableAppTrackingTransparencyUsage(): void
+```
+
+In case you want to disable Adjust SDK's automatic interaction with `AppTrackingTransparency.framework`, call the `disableAppTrackingTransparencyUsage` method of your `AdjustConfig` instance before SDK initialization.
+
+> **Note:** Even with this setup, the SDK will still allow you to use **requestAppTrackingAuthorization** and **getAppTrackingAuthorizationStatus** methods.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.disableAppTrackingTransparencyUsage();
+
+Adjust.initSdk(adjustConfig);
+```
+
+## <a id="page-skad"></a>Set up SKAdNetwork and conversion values
+
+> **Important:** This feature is only available on devices running iOS 14 and above.
+
+StoreKit Ad Network (SKAdNetwork) is Apple's attribution framework for
+app install and reinstall attribution. The SKAdNetwork workflow goes like this:
+
+1. Apple gathers attribution information and notifies the relevant ad network.
+2. The network sends a postback with this information to Adjust.
+3. Adjust displays SKAdNetwork data in [Datascape](https://help.adjust.com/en/suite/article/datascape).
+
+### <a id="disable-skadnetwork-communication"></a>Disable SKAdNetwork communication
+
+```ts
+disableSkanAttribution(): void
+```
+
+Your config object contains a `boolean` `isSkanAttributionEnabled` property that controls this behavior. You can disable SKAdNetwork communication by calling the `disableSkanAttribution` method.
+
+> **Important:** You must call the `disableSkanAttribution` method _before_ initializing the Adjust SDK.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.disableSkanAttribution();
+
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="update-conversion-values"></a>Update conversion values
+
+```ts
+updateSkanConversionValue(conversionValue: number, coarseValue: string, lockWindow: boolean, callback: (error: string) => void): void
+```
+
+Conversion values are a mechanism used to measure user behavior in SKAdNetwork. You can map 64 conditions to values from `0` through `63` and send this integer value to SKAdNetwork on user install. This gives you insight into how your users interact with your app in the first few days.
+
+If you manage your conversion values with Adjust, the servers update this value in the SDK. You can also update this value by using the `updateSkanConversionValue` method. It accepts the following arguments:
+
+| Argument          | Data type                                                                                                                            | Description                                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `conversionValue` | number                                                                                                                               | Your conversion value. Must be between `0` and `63`.                                                                                                                                                                                                                                                                              |
+| `coarseValue`     | string ([`SKAdNetwork.CoarseConversionValue`](https://developer.apple.com/documentation/storekit/skadnetwork/coarseconversionvalue)) | The coarse conversion value. This value is used if your app doesn't have sufficient installs to reach the privacy threshold.<ul><li>`'low'` (for `SKAdNetworkCoarseConversionValueLow`)</li><li>`'medium'` (for `SKAdNetworkCoarseConversionValueMedium`)</li><li>`'high'` (for `SKAdNetworkCoarseConversionValueHigh`)</li></ul> |
+| `lockWindow`      | boolean                                                                                                                              | Whether to send the postback before the conversion window ends.<br/>Use `true` to tell the system to send the postback without waiting for the end of the conversion window. Defaults to `false`.                                                                                                                                 |
+
+```js
+Adjust.updateSkanConversionValue(6, "low", true, function (error) {
+   // error is present in case it happened
+});
+```
+
+### <a id="listen-for-changes-to-conversion-values"></a>Listen for changes to conversion values
+
+```ts
+setSkanUpdatedCallback(skanUpdatedCallback: (skanData: AdjustSkanData) => void): void
+```
+
+If you use Adjust to manage conversion values, the Adjust's servers send conversion value updates to the SDK. You can set up a delegate function to listen for these changes using the `setSkanUpdatedCallback` method. Pass your function as an argument.
+
+```js
+const adjustConfig = new AdjustConfig(appToken, environment);
+
+adjustConfig.setSkanUpdatedCallback(function (skanData) {
+   console.log("Conversion value: " + skanData.conversionValue);
+   console.log("Coarse value: " + skanData.coarseValue);
+   console.log("Lock window: " + skanData.lockWindow);
+   console.log("Error: " + skanData.error);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="set-up-direct-install-postbacks"></a>Set up direct install postbacks
+
+> **Note:** Direct install postbacks contain only **SKAdNetwork** and **AdAttributionKit** information. Information such as campaign data isn't included in these postbacks.
+
+You can configure your app to send a copy of winning **SKAdNetwork** and **AdAttributionKit** callbacks to Adjust. This enables you to use both sources of attribution information in your analytics.
+
+To set up direct install postbacks, add the Adjust callback URL to the `<plist>` section of your `tiapp.xml` file. `NSAdvertisingAttributionReportEndpoint` is for SKAdNetwork and `AttributionCopyEndpoint` is for AdAttributionKit:
+
+```xml
+<ios>
+   <plist>
+      <dict>
+         <key>NSAdvertisingAttributionReportEndpoint</key>
+         <string>https://adjust-skadnetwork.com</string>
+         <key>AttributionCopyEndpoint</key>
+         <string>https://adjust-skadnetwork.com</string>
+      </dict>
+   </plist>
+</ios>
+```
+
+> **See also:** See Apple guides on [SKAdNetwork - Configuring an Advertised App](https://developer.apple.com/documentation/storekit/skadnetwork/configuring_an_advertised_app) and [AdAttributionKit - Configuring an Advertised App](https://developer.apple.com/documentation/adattributionkit/configuring-an-advertised-app) for more information.
+
+## <a id="page-ad-revenue"></a>Record ad revenue information
+
+You can record ad revenue for [supported network partners](https://help.adjust.com/en/article/ad-revenue) using the Adjust SDK.
+
+> **Important:** You need to perform some extra setup steps in your Adjust dashboard to measure ad revenue. Contact your Technical Account Manager or support@adjust.com to get started.
+
+### <a id="instantiate-an-adjustadrevenue-object"></a>Instantiate an AdjustAdRevenue object
+
+```ts
+constructor(source: string)
+```
+
+To send ad revenue information with the Adjust SDK, you need to instantiate an `AdjustAdRevenue` object. This object contains variables that are sent to Adjust when ad revenue is recorded in your app.
+
+To instantiate an ad revenue object, create a new `AdjustAdRevenue` instance and pass the following parameters:
+
+- `source` (`string`): The source of the ad revenue. See the table below for available sources
+
+| Parameter                 | Source            |
+| ------------------------- | ----------------- |
+| `"applovin_max_sdk"`      | AppLovin MAX      |
+| `"admob_sdk"`             | AdMob             |
+| `"ironsource_sdk"`        | ironSource        |
+| `"admost_sdk"`            | AdMost            |
+| `"unity_sdk"`             | Unity             |
+| `"helium_chartboost_sdk"` | Helium Chartboost |
+| `"adx_sdk"`               | Ad(X)             |
+| `"publisher_sdk"`         | Generic source    |
+| `"tradplus_sdk"`          | TradPlus          |
+| `"topon_sdk"`             | TopOn             |
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+### <a id="send-ad-revenue"></a>Send ad revenue
+
+```ts
+trackAdRevenue(adjustAdRevenue: AdjustAdRevenue): void
+```
+
+To send ad revenue to Adjust, call the `trackAdRevenue` method with your ad revenue instance as an argument.
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+### <a id="record-ad-revenue-amount"></a>Record ad revenue amount
+
+```ts
+setRevenue(revenue: number, currency: string): void
+```
+
+To send the ad revenue amount, call the `setRevenue` method and pass the following arguments:
+
+- `revenue` (`number`): The amount of revenue
+- `currency` (`string`): The 3 character [ISO 4217 code](https://www.iban.com/currency-codes) of your reporting currency
+
+> **See also:** Check the [guide to recording purchases in different currencies](https://help.adjust.com/en/article/currency-conversion) for more information.
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+adjustAdRevenue.setRevenue(1.0, "EUR");
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+### <a id="record-ad-campaign-details"></a>Record ad campaign details
+
+The `AdjustAdRevenue` class contains properties you can use to report on your ad campaigns.
+
+#### <a id="ad-impressions"></a>Ad impressions
+
+```ts
+setAdImpressionsCount(adImpressionsCount: number): void
+```
+
+To send the number of recorded ad impressions, call the `setAdImpressionsCount` method and pass the following arguments:
+
+- `adImpressionsCount` (`number`): The number of ad impressions.
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+adjustAdRevenue.setAdImpressionsCount(10);
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+#### <a id="ad-revenue-network"></a>Ad revenue network
+
+```ts
+setAdRevenueNetwork(adRevenueNetwork: string): void
+```
+
+To send the ad revenue network, call the `setAdRevenueNetwork` method and pass the following arguments:
+
+- `adRevenueNetwork` (`string`): The network name.
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+adjustAdRevenue.setAdRevenueNetwork("network1");
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+#### <a id="ad-revenue-unit"></a>Ad revenue unit
+
+```ts
+setAdRevenueUnit(adRevenueUnit: string): void
+```
+
+To send the ad revenue unit, call the `setAdRevenueUnit` method and pass the following arguments:
+
+- `adRevenueUnit` (`string`): The ad unit.
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+adjustAdRevenue.setAdRevenueUnit("unit1");
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+#### <a id="ad-revenue-placement"></a>Ad revenue placement
+
+```ts
+setAdRevenuePlacement(adRevenuePlacement: string): void
+```
+
+Record the placement of your ad by passing a `string` value to the `setAdRevenuePlacement` method.
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+adjustAdRevenue.setAdRevenuePlacement("banner");
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+### <a id="ad-revenue-add-callback-parameters"></a>Add callback parameters
+
+```ts
+addCallbackParameter(key: string, value: string): void
+```
+
+If you [register a callback URL](https://help.adjust.com/en/article/recommended-placeholders-callbacks) in the Adjust dashboard, the SDK sends a GET request to your callback URL when it records an event.
+
+You can configure callback parameters to your servers. Once you configure parameters on an event, the SDK appends them to your [callback URL](https://help.adjust.com/en/article/raw-data-exports). You can use this information to analyze your users' in-app behavior with your BI system.
+
+Add callback parameters to your event by calling the `addCallbackParameter` method with `string` key-value arguments. You can add multiple parameters by calling this method multiple times.
+
+The Adjust SDK measures the event and sends a request to your URL with the callback parameters. For example, if you register the URL `https://www.mydomain.com/callback`, your callback looks like this:
+
+```http
+https://www.mydomain.com/callback?key=value&foo=bar
+```
+
+> **Note:** Adjust doesn't store your custom callback parameters. Custom parameters are only appended to your callback URL.
+
+If you are using CSV uploads, make sure to add the parameters to your CSV definition.
+
+Adjust supports many placeholders which you can use to pass information from the SDK to your URL. For example, the `{idfa}` placeholder for iOS and the `{gps_adid}` placeholder for Android. The `{publisher_parameter}` placeholder presents all callback parameters in a single string.
+
+> **See also:** You can read more about using URL callbacks, including a full list of available values, in the [callbacks guide](https://help.adjust.com/en/article/callbacks).
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+adjustAdRevenue.addCallbackParameter("key", "value");
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+### <a id="ad-revenue-add-partner-parameters"></a>Add partner parameters
+
+```ts
+addPartnerParameter(key: string, value: string): void
+```
+
+You can send extra information to your network partners by adding [partner parameters](https://help.adjust.com/en/article/data-sharing-ad-network#map-parameters).
+
+Adjust sends partner parameters to [external partners](https://help.adjust.com/en/partner-setup) you have set up. This information is useful for more granular analysis and retargeting purposes. Adjust's servers forward these parameters once you have set them up and enabled them for a partner.
+
+Add partner parameters to your event by calling the `addPartnerParameter` method with `string` key-value arguments. You can add multiple parameters by calling this method multiple times.
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("source");
+
+adjustAdRevenue.addPartnerParameter("key", "value");
+
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+### <a id="ad-revenue-example"></a>Example
+
+This example shows how to set up and record an ad revenue object with the following properties:
+
+- AppLovin MAX as the revenue source
+- 1 Euro as the revenue amount
+- 10 ad impressions
+- _`"network1"`_ as the ad revenue network
+- _`"unit1"`_ as the ad revenue unit
+- _`"banner"`_ as the ad revenue placement
+- A callback parameter: `"key1" = "value1"`
+- A partner parameter: `"key2" = "value2"`
+
+```js
+var adjustAdRevenue = new AdjustAdRevenue("applovin_max_sdk");
+adjustAdRevenue.setRevenue(1.0, "EUR");
+adjustAdRevenue.setAdImpressionsCount(10);
+adjustAdRevenue.setAdRevenueNetwork("network1");
+adjustAdRevenue.setAdRevenueUnit("unit1");
+adjustAdRevenue.setAdRevenuePlacement("banner");
+adjustAdRevenue.addCallbackParameter("key1", "value1");
+adjustAdRevenue.addPartnerParameter("key2", "value2");
+Adjust.trackAdRevenue(adjustAdRevenue);
+```
+
+## <a id="page-subscriptions"></a>Send subscription information
+
+> **Important:** The following steps only set up subscription measurement within the Adjust SDK. To enable the feature, follow the steps at [Set up subscriptions for your app](https://help.adjust.com/en/article/set-up-subscriptions-for-your-app).
+
+You can record App Store and Play Store subscriptions and verify their validity with the Adjust SDK. After the user purchases a subscription, create an `AdjustAppStoreSubscription` or `AdjustPlayStoreSubscription` instance containing the details.
+
+### <a id="instantiate-a-subscription-object"></a>1. Instantiate a subscription object
+
+To get started, you need to create a subscription object containing details of the subscription purchase.
+
+**App Store**
+
+```ts
+constructor(price: string, currency: string, transactionId: string)
+```
+
+Create an `AdjustAppStoreSubscription` object with the following properties
+
+| Parameter       | Data type | Description                                                                                                                                                                                                                                                                                         |
+| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `price`         | `string`  | The price of the subscription                                                                                                                                                                                                                                                                       |
+| `currency`      | `string`  | The currency of the subscription. Formatted as the [`currencyCode`](https://developer.apple.com/documentation/foundation/nslocale/1642836-currencycode?language=objc) of the [`priceLocale`](https://developer.apple.com/documentation/storekit/skproduct/1506145-pricelocale?language=objc) object |
+| `transactionId` | `string`  | Your ID for the transaction                                                                                                                                                                                                                                                                         |
+
+```js
+var subscription = new AdjustAppStoreSubscription(
+   price,
+   currency,
+   transactionId,
+);
+Adjust.trackAppStoreSubscription(subscription);
+```
+
+**Play Store**
+
+```ts
+constructor(price: string, currency: string, sku: string, orderId: string, signature: string, purchaseToken: string)
+```
+
+Create an `AdjustPlayStoreSubscription` object with the following properties
+
+| Parameter       | Data type | Description                                                                                                                                                                                                                 |
+| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `price`         | `string`  | The price of the subscription in micro-units. See [Google's documentation](<https://developer.android.com/reference/com/android/billingclient/api/ProductDetails.PricingPhase#getPriceAmountMicros()>) for more information |
+| `currency`      | `string`  | The currency of the subscription                                                                                                                                                                                            |
+| `sku`           | `string`  | The ID of the product                                                                                                                                                                                                       |
+| `orderId`       | `string`  | Your ID for the transaction                                                                                                                                                                                                 |
+| `signature`     | `string`  | The signature of the purchase data                                                                                                                                                                                          |
+| `purchaseToken` | `string`  | The unique token of the transaction. See [Google's documentation](<https://developer.android.com/reference/com/android/billingclient/api/Purchase#getPurchaseToken()>) for more information                                 |
+
+```js
+var subscription = new AdjustPlayStoreSubscription(
+   price,
+   currency,
+   sku,
+   orderId,
+   signature,
+   purchaseToken,
+);
+```
+
+#### <a id="record-the-purchase-date"></a>Record the purchase date
+
+You can record the date on which the user purchased a subscription. The SDK returns this data for you to report on.
+
+**App Store**
+
+```ts
+setTransactionDate(transactionDate: string): void
+```
+
+Call the `setTransactionDate` method method on your subscription object to record the timestamp of the subscription.
+
+```js
+var subscription = new AdjustAppStoreSubscription(
+   price,
+   currency,
+   transactionId,
+);
+
+subscription.setTransactionDate(transactionDate);
+Adjust.trackAppStoreSubscription(subscription);
+```
+
+**Play Store**
+
+```ts
+setPurchaseTime(purchaseTime: string): void
+```
+
+Call the `setPurchaseTime` method on your subscription object to record the timestamp of the subscription.
+
+```js
+var subscription = new AdjustPlayStoreSubscription(
+   price,
+   currency,
+   sku,
+   orderId,
+   signature,
+   purchaseToken,
+);
+subscription.setPurchaseTime(purchaseTime);
+```
+
+#### <a id="record-the-purchase-region-ios-only"></a>Record the purchase region (iOS only)
+
+```ts
+setSalesRegion(salesRegion: string): void
+```
+
+You can record the region in which the user purchased a subscription. To do this, call the `setSalesRegion` method on your subscription object and pass the country code as a `string`. This needs to be formatted as the [`countryCode`](https://developer.apple.com/documentation/storekit/storefront/3792000-countrycode) of the [`Storefront`](https://developer.apple.com/documentation/storekit/storefront) object.
+
+```js
+var subscription = new AdjustAppStoreSubscription(
+   price,
+   currency,
+   transactionId,
+);
+
+subscription.setSalesRegion(salesRegion);
+Adjust.trackPlayStoreSubscription(subscription);
+```
+
+#### <a id="subscriptions-add-callback-parameters"></a>Add callback parameters
+
+You can add callback parameters to your subscription object. The SDK appends these parameters to your callback URL. To add callback parameters, call the `addCallbackParameter` method on your subscription object. You can add multiple callback parameters by calling this method multiple times.
+
+**App Store**
+
+```ts
+addCallbackParameter(key: string, value: string): void
+```
+
+```js
+var subscription = new AdjustAppStoreSubscription(
+   price,
+   currency,
+   transactionId,
+);
+subscription.setTransactionDate(transactionDate);
+subscription.setSalesRegion(salesRegion);
+
+subscription.addCallbackParameter("key1", "value1");
+subscription.addCallbackParameter("key2", "value2");
+
+Adjust.trackAppStoreSubscription(subscription);
+```
+
+**Play Store**
+
+```ts
+addCallbackParameter(key: string, value: string): void
+```
+
+```js
+var subscription = new AdjustPlayStoreSubscription(
+   price,
+   currency,
+   sku,
+   orderId,
+   signature,
+   purchaseToken,
+);
+
+subscription.addCallbackParameter("key1", "value1");
+subscription.addCallbackParameter("key2", "value2");
+```
+
+#### <a id="subscriptions-add-partner-parameters"></a>Add partner parameters
+
+You can add partner parameters to your subscription object. The SDK sends these to Adjust's servers when the user purchases a subscription. Adjust's servers forward the information on to your network partner. To add partner parameters, call the `addPartnerParameter` method on your subscription object. You can add multiple partner parameters by calling this method multiple times.
+
+**App Store**
+
+```ts
+addPartnerParameter(key: string, value: string): void
+```
+
+```js
+var subscription = new AdjustAppStoreSubscription(
+   price,
+   currency,
+   transactionId,
+);
+subscription.setTransactionDate(transactionDate);
+subscription.setSalesRegion(salesRegion);
+
+subscription.addPartnerParameter("key1", "value1");
+subscription.addPartnerParameter("key2", "value2");
+
+Adjust.trackAppStoreSubscription(subscription);
+```
+
+**Play Store**
+
+```ts
+addPartnerParameter(key: string, value: string): void
+```
+
+```js
+var subscription = new AdjustPlayStoreSubscription(
+   price,
+   currency,
+   sku,
+   orderId,
+   signature,
+   purchaseToken,
+);
+
+subscription.addPartnerParameter("key1", "value1");
+subscription.addPartnerParameter("key2", "value2");
+```
+
+### <a id="record-subscription-information"></a>2. Record subscription information
+
+Once you have set up your subscription object, you can record it using the Adjust SDK.
+
+**App Store**
+
+```ts
+trackAppStoreSubscription(adjustAppStoreSubscription: AdjustAppStoreSubscription): void
+```
+
+Pass your subscription object to the `trackAppStoreSubscription` method method to record the user's subscription purchase.
+
+```js
+var subscription = new AdjustAppStoreSubscription(
+   price,
+   currency,
+   transactionId,
+);
+subscription.setTransactionDate(transactionDate);
+subscription.setSalesRegion(salesRegion);
+
+Adjust.trackAppStoreSubscription(subscription);
+```
+
+**Play Store**
+
+```ts
+trackPlayStoreSubscription(adjustPlayStoreSubscription: AdjustPlayStoreSubscription): void
+```
+
+Pass your subscription object to the `trackPlayStoreSubscription` method method to record the user's subscription purchase.
+
+```js
+var subscription = new AdjustPlayStoreSubscription(
+   price,
+   currency,
+   sku,
+   orderId,
+   signature,
+   purchaseToken,
+);
+subscription.setPurchaseTime(purchaseTime);
+
+Adjust.trackPlayStoreSubscription(subscription);
+```
+
+## <a id="page-preinstalled"></a>Send preinstalled app activity
+
+```ts
+enablePreinstallTracking(): void
+```
+
+You can use the Adjust SDK to record activity from apps that came preinstalled on a user's device. This enables you to send information from users who didn't download your app from a campaign.
+
+To enable preinstall measurement, call the `enablePreinstallTracking` method of your config object.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.enablePreinstallTracking();
+
+Adjust.initSdk(adjustConfig);
+```
+
+### <a id="default-link-token"></a>Default link token
+
+```ts
+setDefaultTracker(defaultTracker: string): void
+```
+
+Configuring a default link token enables you to attribute all preinstalls to a predefined Adjust link. Adjust records all information against this token until the attribution source changes. To set this up:
+
+1. [Create a new campaign link in Campaign Lab](https://help.adjust.com/en/article/links).
+
+   ```text
+   https://app.adjust.com/{token}
+   ```
+
+2. Copy this token and assign it to the [`defaultTracker` property](#set-default-link-token) of your config object.
+
+   ```js
+   const adjustConfig = new AdjustConfig(
+      "{YourAppToken}",
+      AdjustConfig.EnvironmentSandbox,
+   );
+
+   adjustConfig.setDefaultTracker("{TrackerToken}");
+
+   Adjust.initSdk(adjustConfig);
+   ```
+
+3. Build and run your app. If you have logging enabled, you should see a message in your log
+
+   ```text
+   Default tracker: 'abc123'.
+   ```
+
+## <a id="page-first-session-delay"></a>First session delay
+
+The First Session Delay feature allows you to delay SDK initialization during the very first SDK session only. While in this delay mode, the Adjust SDK records all activity (such as installs and events) in memory, but does not transmit any data to Adjust servers.
+
+This gives your app an opportunity to gather additional data that may not be available at launch and, if needed, modify the SDK configuration before any data is sent. Once the delay ends, SDK will apply all the settings configured during the delay before tracking an install.
+
+### <a id="when-to-use-first-session-delay"></a>When and Why to Use First Session Delay
+
+Use this feature if you need to:
+
+- Set COPPA compliance for the user.
+- Indicate that the user falls under the Play Store’s "Designed for Families" (kids) category.
+- Assign an external device ID.
+
+In addition to the features supported by a dedicated first session delay API, you can also perform the following actions during the delay:
+
+- Show [the App Tracking Transparency (ATT) dialog](#page-att) and act on the user’s response.
+- Set [third-party sharing settings](#third-party-sharing-for-specific-users).
+- Set [DMA consent parameters](#provide-consent-data-to-google-digital-markets-act-compliance).
+- Set [consent measurement for specific users](#consent-measurement-for-specific-users).
+- Set [global partner or callback parameters](#page-session-parameters).
+
+> **Note:** This feature can effectively replace the ATT waiting interval. If both are used in parallel, the first session delay takes precedence, and the ATT waiting interval will be ignored.
+
+### <a id="enabling-first-session-delay"></a>Enabling First Session Delay
+
+> **Note:** This feature is available starting with Adjust SDK version 5.4.0.
+
+To initialize the SDK in delayed mode, use the following setup:
+
+```js
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+adjustConfig.enableFirstSessionDelay();
+
+Adjust.initSdk(adjustConfig);
+```
+
+After this, the SDK will be initialized in memory and will not process anything until you explicitly call:
+
+```js
+Adjust.endFirstSessionDelay();
+```
+
+> **Note:** - The delay only occurs during the install session of the SDK (i.e., the first-ever SDK initialization).
+> - Unlike [custom prompt timing](#custom-prompt-timing), first session delay does not imply using a timer.
+> - The delay will end only when **endFirstSessionDelay** is called. If it is not called during the app’s runtime, any delayed calls will be lost upon app restart. The next SDK initialization will then be treated as a first session again, and the SDK will initialize in delayed mode once more.
+> - Once the delay has ended or is no longer applicable (e.g., in subsequent sessions), any attempts to call **enableFirstSessionDelay** or **endFirstSessionDelay** will be ignored.
+
+### <a id="configuration-changing-on-delay"></a>Configuration changing while on delay
+
+#### <a id="set-coppa-compliance"></a>Set COPPA compliance
+
+While the SDK is in first session delay mode, it is possible to change COPPA compliance, as if it were set in the config during `initSdk`.
+
+To enable COPPA compliance:
+
+```js
+Adjust.enableCoppaComplianceInDelay();
+```
+
+To disable COPPA compliance:
+
+```js
+Adjust.disableCoppaComplianceInDelay();
+```
+
+#### <a id="set-play-store-kids-compliance"></a>Set Play Store kids compliance
+
+While the SDK is in first session delay mode, it is possible to change Play Store kids compliance, as if it were set in the config during `initSdk`.
+
+To enable Play Store kids compliance:
+
+```js
+Adjust.enablePlayStoreKidsComplianceInDelay();
+```
+
+To disable Play Store kids compliance:
+
+```js
+Adjust.disablePlayStoreKidsComplianceInDelay();
+```
+
+#### <a id="set-external-device-id"></a>Set external device ID
+
+While the SDK is in first session delay mode, it is possible to set the external device ID, as if it were configured during `initSdk`.
+
+To set the external device ID:
+
+```js
+Adjust.setExternalDeviceIdInDelay("YourExternalDeviceId");
+```
+
+> **Note:** Similar to the methods for configuring and ending the first session delay, once the delay has ended or is no longer applicable (e.g., in subsequent sessions), any calls to methods that allow configuration changes during the delay will be ignored.
+
+## <a id="page-remote-trigger"></a>Remote Trigger Callback
+
+The Adjust SDK can listen for remote triggers configured in Adjust and notify your app when a trigger is received. You can use this functionality to react to server-side configured activities and access the trigger metadata within your application.
+
+> **Note:** This feature is available starting with Adjust SDK version 5.6.0.
+
+### <a id="remote-trigger-object"></a>Remote trigger object
+
+The SDK invokes the callback function whenever a configured remote trigger is received.
+
+The callback provides an `AdjustRemoteTrigger` object containing information about the trigger, including:
+
+- `label`: The trigger label configured in Adjust.
+- `payloadJson`: Additional payload data associated with the trigger, exposed as a JSON string.
+
+### <a id="configure-remote-trigger-callback"></a>Configure the remote trigger callback
+
+To configure your callback function, call the `setRemoteTriggerCallback` method with your function as an argument.
+
+```ts
+setRemoteTriggerCallback(remoteTriggerCallback: (remoteTrigger: AdjustRemoteTrigger) => void): void
+```
+
+> **Important:** You must call the `setRemoteTriggerCallback` method **before** initializing the Adjust SDK in your app.
+
+This example shows how to register a remote trigger callback that logs the trigger label and payloadJson.
+
+```js
+const adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+adjustConfig.setRemoteTriggerCallback(function (remoteTrigger) {
+   console.log("Remote trigger callback called!");
+   console.log("Remote trigger label: " + remoteTrigger.label);
+   console.log("Remote trigger payload: " + remoteTrigger.payloadJson);
+});
+
+Adjust.initSdk(adjustConfig);
+```
+
+## <a id="page-store-type"></a>Store information
+
+You can use the Adjust SDK to record information about the store from which an app was installed on a user's device. Adjust supports a predefined list of store types [defined here](https://help.adjust.com/en/article/sdk_store-info).
+
+The SDK supports two methods for providing this store information:
+
+- [Manifest metadata](#manifest-metadata)
+- [Configuration object](#configuration-object)
+
+> **Note:** If you provide store information both in the manifest metadata and through the configuration object, the SDK will prioritize the metadata. It will first attempt to read and track the data from the manifest. The configuration object will only be used as a fallback if the metadata is unavailable.
+
+### <a id="manifest-metadata"></a>Manifest metadata
+
+You can define the store information as metadata in the Android manifest of your app. The Adjust SDK reads and tracks this information during its initialization.
+
+To configure this, add the following entries to the `<application>` tag in the `<android>` section of your `tiapp.xml` file:
 
 ```xml
 <android xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- keep any custom attributes for manifest -->
-    <manifest>
-        <!-- keep any custom attributes for application -->
-        <application>
-            <activity android:name=".AdjustexampleActivity" 
-                      android:label="@string/app_name" 
-                      android:theme="@style/Theme.Titanium" 
-                      android:configChanges="keyboardHidden|orientation|screenSize">
-                <intent-filter>
-                    <action android:name="android.intent.action.MAIN"/>
-                    <category android:name="android.intent.category.LAUNCHER"/>
-                </intent-filter>
-                <intent-filter>
-                    <data android:scheme="your-scheme" />
-                    <action android:name="android.intent.action.VIEW" />
-                    <category android:name="android.intent.category.DEFAULT" />
-                    <category android:name="android.intent.category.BROWSABLE" />
-                </intent-filter>
-            </activity>
-        </application>
-    </manifest>
-    <!-- other android stuff -->
+   <manifest>
+      <application>
+         <meta-data android:name="ADJUST_STORE_NAME" android:value="NameOfTheStore" />
+         <meta-data android:name="ADJUST_STORE_APP_ID" android:value="AppIdForTheStore" />
+      </application>
+   </manifest>
 </android>
 ```
 
-Of course, you should replace certain values from our example above:
+### <a id="configuration-object"></a>Configuration object
 
-- `AdjustexampleActivity` should be your actual activity name.
-- `your-scheme` should be the custom URL scheme of your choice which you want your app to handle
+Alternatively, you can provide store information through the SDK’s configuration object.
 
-After completing this, you have successfully added handling of your custom scheme by your app, and from this moment on, if a user clicks on a link that starts with `your-scheme://`, the user's device will open your app if it is installed.
-
-In order to obtain information about the link that caused your app to open, you need to add some additional code. If your app is running in the Android environment, you need to extract `data` from `intent` each time your app gets opened:
+To configure this, follow the steps below:
 
 ```js
-if (OS_ANDROID) {
-    var activity = Ti.Android.currentActivity;
-    var url = activity.getIntent().getData();
-}
+var adjustConfig = new AdjustConfig(
+   "{YourAppToken}",
+   AdjustConfig.EnvironmentSandbox,
+);
+
+var storeInfo = new AdjustStoreInfo("NameOfTheStore");
+storeInfo.setStoreAppId("AppIdForTheStore");
+adjustConfig.setStoreInfo(storeInfo);
+
+Adjust.initSdk(adjustConfig);
 ```
-
-The value of the `url` variable in the above example (if not `null`) represents the actual link that opened your Android app.
-
-By completing this, you should be able to handle direct deeplinking on **Android**.
-
-### <a id="deeplinking-deferred"></a>Deferred deeplinking
-
-While deferred deeplinking is not supported out of the box on Android or iOS, the Adjust SDK makes it possible.
- 
-In order to get information about the URL content through deferred deeplinking, you should set a callback method on the the `AdjustConfig` object which will receive one parameter where the content of the URL will be delivered. You should set this method on the config object by calling the `setDeferredDeeplinkCallback` method:
-
-```js
-var adjustConfig = new AdjustConfig(appToken, environment);
-
-adjustConfig.setDeferredDeeplinkCallback(function(deeplink) {
-    Ti.API.info("Deferred deep link URL content: " + deeplink);
-});
-
-Adjust.start(adjustConfig);
-```
-
-In deferred deeplinking, there is one additional setting available on the `AdjustConfig` object. Once the Adjust SDK gets the deferred deeplink information, you can choose whether our SDK opens this URL or not. You can choose to set this option by calling the `setShouldLaunchDeeplink` method on the config object:
-
-
-```js
-var adjustConfig = new AdjustConfig(appToken, environment);
-
-adjustConfig.setShouldLaunchDeeplink(true);
-// or adjustConfig.setShouldLaunchDeeplink(false);
-
-adjustConfig.setDeferredDeeplinkCallback(function(deeplink) {
-    Ti.API.info("Deferred deep link URL content: " + deeplink);
-});
-
-Adjust.start(adjustConfig);
-```
-
-If nothing is set here, **the Adjust SDK will always try to launch the URL by default**.
-
-### <a id="deeplinking-reattribution"></a>Reattribution via deeplinks
-
-Adjust enables you to run re-engagement campaigns by using deeplinks. For more information on this, please check our [official docs][reattribution-with-deeplinks].
-
-If you are using this feature, in order for your users to be properly reattributed, you need to make one additional call to the Adjust SDK in your app.
-
-Once you have received information about the deeplink content in your app, add a call to the `appWillOpenUrl` method of the `Adjust` instance. By making this call, the Adjust SDK will try to find if there is any new attribution information inside of the deeplink, and, if there is any, it will be sent to the Adjust backend. If a user should be reattributed through a click on an Adjust tracker URL with deeplink content in it, you will see the [attribution callback](#attribution-callback) in your app being triggered with new attribution information for this user.
-
-In the code examples described above, a call to the `appWillOpenUrl` method should be done like this:
-
-```js
-if (OS_IOS) {
-    Ti.App.addEventListener('resumed', function() {
-        var args = Ti.App.getArguments();
-
-        if (args.url) {
-            Adjust.appWillOpenUrl(args.url);
-        }
-    });
-}
-```
-
-```js
-if (OS_IOS) {
-    Ti.App.iOS.addEventListener('continueactivity', function(e) {
-        if (e.activityType === "NSUserActivityTypeBrowsingWeb"){
-            var deeplink = e.webpageURL;
-
-            if (deeplink) {
-                Adjust.appWillOpenUrl(deeplink);
-            }
-        }
-    });
-}
-```
-
-```js
-if (OS_ANDROID) {
-    var activity = Ti.Android.currentActivity;
-    var url = activity.getIntent().getData();
-
-    if (url) {
-        Adjust.appWillOpenUrl(url);
-    }
-}
-```
-
-Having added these calls, if the deeplink that opened your app contains any reattribution parameters, our SDK will pass that information to the backend, which will decide whether the user is going to be reattributed or not. As already mentioned, if a user gets reattributed, an attribution callback (if implemented) will be triggered with the new attribution value, and you will have this information in your app as well.
-
-## <a id="troubleshooting"></a>Troubleshooting
-
-### <a id="ts-gps-resources-not-found"></a>I'm seeing the "The Google Play services resources were not found" error
-
-You might notice an error message in your Appcelerator Studio Console output originating from the Google Play Services library saying the following:
-
-```
-[ERROR] :  GooglePlayServicesUtil: The Google Play services resources were not found. Check your project configuration to ensure that the resources are included.
-```
-
-Even though this message indicates that the Google Play Services resources couldn't be found, nothing is actually wrong and the version number from these resources is being read correctly. The reason for this message being printed is unknown.
-
-For reference: [Stackoverflow discussion](https://stackoverflow.com/questions/18068627/logcat-message-the-google-play-services-resources-were-not-found-check-your-pr)
-
-If you see that the `gps_adid` parameter is being successfully sent with SDK packages from your Android app, it is completely safe to ignore this error message.
 
 ## <a id="license"></a>License
 
 The Adjust SDK is licensed under the MIT License.
 
-Copyright (c) 2012-2019 Adjust GmbH, http://www.adjust.com
+Copyright (c) 2012-Present Adjust GmbH, http://www.adjust.com
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in
@@ -1261,26 +3226,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-
-[dashboard]:    http://adjust.com
-[adjust.com]:   http://adjust.com
-
-[example]:      ./example
-[releases]:     https://github.com/adjust/titanium_sdk/releases
-
-[google-ad-id]:         https://developer.android.com/google/play-services/id.html
-[enable-ulinks]:        https://github.com/adjust/ios_sdk#deeplinking-setup-new
-[event-tracking]:       https://docs.adjust.com/en/event-tracking
-[callbacks-guide]:      https://docs.adjust.com/en/callbacks
-[attribution-data]:     https://github.com/adjust/sdks/blob/master/doc/attribution-data.md
-[special-partners]:     https://docs.adjust.com/en/special-partners
-[broadcast-receiver]:   https://github.com/adjust/android_sdk#gps-intent
-
-[google-launch-modes]:    http://developer.android.com/guide/topics/manifest/activity-element.html#lmode
-[currency-conversion]:    https://docs.adjust.com/en/event-tracking/#tracking-purchases-in-different-currencies
-[google-play-services]:   http://developer.android.com/google/play-services/index.html
-
-[bencooding-android-tools]: 	https://github.com/benbahrenburg/benCoding.Android.Tools
-[broadcast-receiver-custom]:    https://github.com/adjust/android_sdk/blob/master/doc/english/referrer.md
-[reattribution-with-deeplinks]: https://docs.adjust.com/en/deeplinking/#manually-appending-attribution-data-to-a-deep-link
