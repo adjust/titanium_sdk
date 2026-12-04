@@ -1,67 +1,59 @@
-var Adjust = require('ti.adjust');
+//
+//  alloy.js
+//  Adjust SDK
+//
+//  Created by Uglješa Erceg (@ugi) on 6th August 2018.
+//  Copyright © 2018-Present Adjust GmbH. All rights reserved.
+//
+
+var Adjust = require('adjust');
 var AdjustTest = require('ti.adjust.test');
+var AdjustDeeplink = require('adjust_deeplink');
 var CommandExecutor = require('command_executor');
 
-if (OS_IOS) {
-    Ti.App.iOS.addEventListener('continueactivity', function(e) {
-        if (e.activityType === "NSUserActivityTypeBrowsingWeb"){
-            var deeplink = e.webpageURL;
-            if (deeplink) {
-                Ti.API.info("[AdjustTest]: URL = " + deeplink);
-                Adjust.appWillOpenUrl(deeplink);
-            }
-        }
-    });
-    Ti.App.addEventListener('resumed', function() {
-        var args = Ti.App.getArguments();
-        if (args.url) {
-            Ti.API.info("[AdjustTest]: URL = " + args.url);
-            Adjust.appWillOpenUrl(args.url);
-        }
-    });
-} else if (OS_ANDROID) {
-    var activity = Ti.Android.currentActivity;
-    var url = activity.getIntent().getData(); 
+var ipAddress = '192.168.86.32';
+var urlOverwrite = OS_ANDROID ? 'https://' + ipAddress + ':8443' : 'http://' + ipAddress + ':8080';
+var controlUrl = 'ws://' + ipAddress + ':1987';
+
+Alloy.Globals.urlOverwrite = urlOverwrite;
+Alloy.Globals.controlUrl = controlUrl;
+
+function processDeeplink(url) {
     if (url) {
-        Ti.API.info("[AdjustTest]: URL = " + url);
-        Adjust.appWillOpenUrl(url);
+        Ti.API.info('[AdjustTest]: Deep link = ' + url);
+        Adjust.processDeeplink(new AdjustDeeplink(url));
     }
 }
 
-(function() {
-    var baseUrl = "";
-    var gdprUrl = "";
-    var subscriptionUrl = "";
-    var controlUrl = "ws://192.168.86.32:1987";
-
-    if (OS_ANDROID) {
-        baseUrl = "https://192.168.86.32:8443";
-        gdprUrl = "https://192.168.86.32:8443";
-        subscriptionUrl = "https://192.168.86.32:8443";
-    } else if (OS_IOS) {
-        baseUrl = "http://192.168.86.32:8080";
-        gdprUrl = "http://192.168.86.32:8080";
-        subscriptionUrl = "http://192.168.86.32:8080";
-    }
-
-    Ti.API.info('[AdjustTest]: Connecting to: ' + baseUrl);
-    var commandExecutor = new CommandExecutor(baseUrl, gdprUrl, subscriptionUrl)
-
-    Ti.API.info('[AdjustTest]: Initializing Adjust Test Library ...');
-    AdjustTest.initialize(baseUrl, controlUrl, function(json, order) {
-        var jsonObject = JSON.parse(json);
-        const className = jsonObject["className"];
-        const functionName = jsonObject["functionName"];
-        const params = jsonObject["params"];
-        commandExecutor.scheduleCommand(className, functionName, params, order);
+if (OS_IOS) {
+    // app opened from a link while it was not running
+    processDeeplink(Ti.App.arguments.url);
+    // app opened from a custom URL scheme link while it was running
+    Ti.App.iOS.addEventListener('handleurl', function(e) {
+        processDeeplink(e.launchOptions.url);
     });
-
-    // AdjustTest.addTestDirectory("current/deeplink-deferred/");
-    // AdjustTest.addTestDirectory("current/event-callbacks");
-    // AdjustTest.addTest("Test_iOs_Subscription_subscription");
-    // AdjustTest.addTest("current/event-callbacks/Test_EventCallback_success_callbackId_persistence");
-
-    Adjust.getSdkVersion(function(sdkVersion) {
-        AdjustTest.startTestSession(sdkVersion);
+    // app opened from a universal link
+    Ti.App.iOS.addEventListener('continueactivity', function(e) {
+        if (e.activityType === 'NSUserActivityTypeBrowsingWeb') {
+            processDeeplink(e.webpageURL);
+        }
     });
-})();
+} else if (OS_ANDROID) {
+    var rootActivity = Ti.Android.rootActivity;
+    // app opened from a link while it was not running
+    processDeeplink(rootActivity.intent.data);
+    // app opened from a link while it was running
+    rootActivity.addEventListener('newintent', function(e) {
+        processDeeplink(e.intent.data);
+    });
+}
+
+// the test session starts by itself when the app is launched
+Adjust.getSdkVersion(function(sdkVersion) {
+    var commandExecutor = new CommandExecutor(urlOverwrite);
+    // AdjustTest.addTestDirectory('purchase-verification');
+    AdjustTest.startTestSession(urlOverwrite, controlUrl, sdkVersion, function(json) {
+        var command = JSON.parse(json);
+        commandExecutor.scheduleCommand(command.className, command.functionName, command.params, command.order);
+    });
+});

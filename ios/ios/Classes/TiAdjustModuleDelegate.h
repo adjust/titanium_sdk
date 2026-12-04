@@ -3,25 +3,29 @@
 //  Adjust SDK
 //
 //  Created by Uglješa Erceg (@uerceg) on 18th May 2017.
-//  Copyright © 2017-2019 Adjust GmbH. All rights reserved.
+//  Copyright © 2017-Present Adjust GmbH. All rights reserved.
 //
 
-#import "TiAdjustModule.h"
+#import <AdjustSdk/AdjustSdk.h>
+#import "KrollCallback.h"
 
-@interface TiAdjustModuleDelegate : NSObject <AdjustDelegate>
+@interface TiAdjustModuleDelegate : NSObject<AdjustDelegate>
 
-@property (nonatomic) BOOL shouldLaunchDeferredDeeplink;
-@property (nonatomic, strong) TiAdjustModule *adjustModule;
+@property (nonatomic, strong) KrollCallback *attributionCallback;
+@property (nonatomic, strong) KrollCallback *eventTrackingSucceededCallback;
+@property (nonatomic, strong) KrollCallback *eventTrackingFailedCallback;
+@property (nonatomic, strong) KrollCallback *sessionTrackingSucceededCallback;
+@property (nonatomic, strong) KrollCallback *sessionTrackingFailedCallback;
+@property (nonatomic, strong) KrollCallback *deferredDeeplinkCallback;
+@property (nonatomic, strong) KrollCallback *skanUpdatedCallback;
+@property (nonatomic, strong) KrollCallback *remoteTriggerCallback;
+@property (nonatomic, strong) KrollCallback *thirdPartySharingSettingsChangedCallback;
+@property (nonatomic, assign) BOOL isDeferredDeeplinkOpeningEnabled;
 
-+ (id)getInstanceWithSwizzleOfAttributionCallback:(BOOL)swizzleAttributionCallback
-                             eventSuccessCallback:(BOOL)swizzleEventSuccessCallback
-                             eventFailureCallback:(BOOL)swizzleEventFailureCallback
-                           sessionSuccessCallback:(BOOL)swizzleSessionSuccessCallback
-                           sessionFailureCallback:(BOOL)swizzleSessionFailureCallback
-                         deferredDeeplinkCallback:(BOOL)swizzleDeferredDeeplinkCallback
-                     shouldLaunchDeferredDeeplink:(BOOL)shouldLaunchDeferredDeeplink
-                                       withModule:(TiAdjustModule *)module;
+- (BOOL)hasAnyCallback;
 
-+ (void)teardown;
++ (void)call:(KrollCallback *)callback withValue:(id)value;
++ (NSDictionary *)dictionaryFromAttribution:(ADJAttribution *)attribution;
++ (NSString *)jsonStringFromObject:(id)object;
 
 @end

@@ -1,4 +1,30 @@
 <Alloy>
-	<Window class="container">
+	<Window id="index">
+		<View id="appBar">
+			<Label id="appBarTitle" text="Adjust Test App"/>
+		</View>
+		<View id="content">
+			<View id="iconBox">
+				<View id="flaskNeck"/>
+				<View id="flaskBody"/>
+			</View>
+			<Label id="title" text="Test Session"/>
+			<Label id="description" text="The test session starts by itself\nwhen this app is launched"/>
+			<View id="infoBox">
+				<Label id="infoTitle" text="Connection Info"/>
+				<View class="infoRow">
+					<Label class="infoLabel" text="Platform:"/>
+					<Label id="platformValue" class="infoValue"/>
+				</View>
+				<View class="infoRow">
+					<Label class="infoLabel" text="Test URL:"/>
+					<Label id="testUrlValue" class="infoValue"/>
+				</View>
+				<View id="lastInfoRow" class="infoRow">
+					<Label class="infoLabel" text="Control URL:"/>
+					<Label id="controlUrlValue" class="infoValue"/>
+				</View>
+			</View>
+		</View>
 	</Window>
 </Alloy>

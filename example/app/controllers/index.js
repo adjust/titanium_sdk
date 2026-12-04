@@ -1,68 +1,115 @@
-var Adjust = require('ti.adjust');
+//
+//  index.js
+//  Adjust SDK
+//
+//  Created by Uglješa Erceg (@ugi) on 18th May 2017.
+//  Copyright © 2017-Present Adjust GmbH. All rights reserved.
+//
+
+var Adjust = require('adjust');
 var AdjustEvent = require('adjust_event');
 
- function btnTrackEventTapped(e) {
-    var adjustEvent = new AdjustEvent("g3mfiw");
-    adjustEvent.setRevenue(10.0, "USD");
-    adjustEvent.setCallbackId("CUSTOM-CALLBACK-ID");
-    adjustEvent.addCallbackParameter("DUMMY-KEY-1", "DUMMY-VALUE-1");
-    adjustEvent.addCallbackParameter("DUMMY-KEY-2", "DUMMY-VALUE-2");
-    adjustEvent.addPartnerParameter("DUMMY-KEY-1", "DUMMY-VALUE-1");
-    adjustEvent.addPartnerParameter("DUMMY-KEY-2", "DUMMY-VALUE-2");
+var isOffline = false;
+
+function showDialog(title, message) {
+    Ti.API.info('[AdjustExample]: ' + title + ' - ' + message);
+    Ti.UI.createAlertDialog({ title: title, message: message, ok: 'OK' }).show();
+}
+
+function trackSimpleEvent() {
+    Adjust.trackEvent(new AdjustEvent('g3mfiw'));
+}
+
+function trackRevenueEvent() {
+    var adjustEvent = new AdjustEvent('a4fd35');
+    adjustEvent.setRevenue(10.0, 'EUR');
+    adjustEvent.setTransactionId('DummyTransactionId');
     Adjust.trackEvent(adjustEvent);
-
-    Adjust.disableThirdPartySharing();
- }
-
-function btnEnableOfflineModeTapped(e) {
-    Adjust.setOfflineMode(true);
 }
 
-function btnDisableOfflineModeTapped(e) {
-    Adjust.setOfflineMode(false);
+function trackCallbackEvent() {
+    var adjustEvent = new AdjustEvent('34vgg9');
+    adjustEvent.addCallbackParameter('DUMMY_KEY_1', 'DUMMY_VALUE_1');
+    adjustEvent.addCallbackParameter('DUMMY_KEY_2', 'DUMMY_VALUE_2');
+    Adjust.trackEvent(adjustEvent);
 }
 
-function btnEnableSdkTapped(e) {
-    Adjust.setEnabled(true);
+function trackPartnerEvent() {
+    var adjustEvent = new AdjustEvent('w788qs');
+    adjustEvent.addPartnerParameter('DUMMY_KEY_1', 'DUMMY_VALUE_1');
+    adjustEvent.addPartnerParameter('DUMMY_KEY_2', 'DUMMY_VALUE_2');
+    Adjust.trackEvent(adjustEvent);
 }
 
-function btnDisableSdkTapped(e) {
-    Adjust.setEnabled(false);
-}
-
-function btnGetIdsTapped(e) {
-    Adjust.getAttribution(function(attribution) {
-        Ti.API.info("[AdjustExample]: Tracker token = " + attribution.trackerToken);
-        Ti.API.info("[AdjustExample]: Tracker name = " + attribution.trackerName);
-        Ti.API.info("[AdjustExample]: Network = " + attribution.network);
-        Ti.API.info("[AdjustExample]: Campaign = " + attribution.campaign);
-        Ti.API.info("[AdjustExample]: Adgroup = " + attribution.adgroup);
-        Ti.API.info("[AdjustExample]: Creative = " + attribution.creative);
-        Ti.API.info("[AdjustExample]: Click label = " + attribution.clickLabel);
-        Ti.API.info("[AdjustExample]: Adid = " + attribution.adid);
-    });
-    Adjust.getAdid(function(adid) {
-        Ti.API.info("[AdjustExample]: Adid = " + adid);
-    });
-    Adjust.getIdfa(function(idfa) {
-        Ti.API.info("[AdjustExample]: IDFA = " + idfa);
-    });
+function getGoogleAdId() {
     Adjust.getGoogleAdId(function(googleAdId) {
-        Ti.API.info("[AdjustExample]: Google Ad Id = " + googleAdId);
-    });
-    Adjust.getAmazonAdId(function(amazonAdId) {
-        Ti.API.info("[AdjustExample]: Amazon Ad Id = " + amazonAdId);
+        showDialog('Google Advertising ID', 'Received Google Advertising Id:\n' + googleAdId);
     });
 }
 
-function btnIsSdkEnabledTapped(e) {
+function getAdjustIdentifier() {
+    Adjust.getAdid(function(adid) {
+        showDialog('Adjust Identifier', 'Received Adjust identifier:\n' + adid);
+    });
+}
+
+function getIdfa() {
+    Adjust.getIdfa(function(idfa) {
+        showDialog('IDFA', 'Received IDFA:\n' + idfa);
+    });
+}
+
+function getAttribution() {
+    Adjust.getAttribution(function(attribution) {
+        var message = [
+            'Tracker token: ' + attribution.trackerToken,
+            'Tracker name: ' + attribution.trackerName,
+            'Campaign: ' + attribution.campaign,
+            'Network: ' + attribution.network,
+            'Creative: ' + attribution.creative,
+            'Adgroup: ' + attribution.adgroup,
+            'Click label: ' + attribution.clickLabel,
+            'Cost type: ' + attribution.costType,
+            'Cost amount: ' + attribution.costAmount,
+            'Cost currency: ' + attribution.costCurrency,
+            'FB install referrer: ' + attribution.fbInstallReferrer
+        ].join('\n');
+        showDialog('Attribution', message);
+    });
+}
+
+function toggleSdk() {
     Adjust.isEnabled(function(isEnabled) {
         if (isEnabled) {
-            alert("SDK is enabled!");
+            Adjust.disable();
+            $.toggleSdk.title = 'Enable SDK';
+            showDialog('SDK State', 'Adjust SDK has been disabled');
         } else {
-            alert("SDK is disabled!");
+            Adjust.enable();
+            $.toggleSdk.title = 'Disable SDK';
+            showDialog('SDK State', 'Adjust SDK has been enabled');
         }
-     });
+    });
 }
+
+function checkIfSdkEnabled() {
+    Adjust.isEnabled(function(isEnabled) {
+        showDialog('SDK Enabled?', 'Adjust is enabled = ' + isEnabled);
+    });
+}
+
+function toggleOfflineMode() {
+    if (isOffline) {
+        Adjust.switchBackToOnlineMode();
+    } else {
+        Adjust.switchToOfflineMode();
+    }
+    isOffline = !isOffline;
+    $.toggleOfflineMode.title = isOffline ? 'Disable Offline Mode' : 'Enable Offline Mode';
+}
+
+Adjust.isEnabled(function(isEnabled) {
+    $.toggleSdk.title = isEnabled ? 'Disable SDK' : 'Enable SDK';
+});
 
 $.index.open();

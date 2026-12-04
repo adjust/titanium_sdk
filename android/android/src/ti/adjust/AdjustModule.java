@@ -3,628 +3,662 @@
 //  Adjust SDK
 //
 //  Created by Uglješa Erceg (@ugi) on 18th May 2017.
-//  Copyright © 2017-2020 Adjust GmbH. All rights reserved.
+//  Copyright © 2017-Present Adjust GmbH. All rights reserved.
 //
 
 package ti.adjust;
 
-import android.net.Uri;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
-// import javax.lang.model.type.NullType;
-import org.json.JSONObject;
-import org.json.JSONException;
+import android.content.Context;
+import android.net.Uri;
+import org.appcelerator.kroll.KrollDict;
+import org.appcelerator.kroll.KrollFunction;
 import org.appcelerator.kroll.KrollModule;
 import org.appcelerator.kroll.annotations.Kroll;
 import org.appcelerator.titanium.TiApplication;
-import org.appcelerator.kroll.common.Log;
-import org.appcelerator.kroll.runtime.v8.V8Function;
 import com.adjust.sdk.*;
 
+import static ti.adjust.AdjustUtil.*;
+
 @Kroll.module(name="Adjust", id="ti.adjust")
-public class AdjustModule extends KrollModule implements OnAttributionChangedListener,
-                                                         OnEventTrackingSucceededListener,
-                                                         OnEventTrackingFailedListener, 
-                                                         OnSessionTrackingSucceededListener,
-                                                         OnSessionTrackingFailedListener,
-                                                         OnDeeplinkResponseListener {
-    private static final String SDK_PREFIX = "titanium4.28.0";
-
-    private static final String LCAT = "AdjustModule";
-    private static final String KEY_REVENUE = "revenue";
-    private static final String KEY_CURRENCY = "currency";
-    private static final String KEY_APP_TOKEN = "appToken";
-    private static final String KEY_LOG_LEVEL = "logLevel";
-    private static final String KEY_SDK_PREFIX = "sdkPrefix";
-    private static final String KEY_USER_AGENT = "userAgent";
-    private static final String KEY_EVENT_TOKEN = "eventToken";
-    private static final String KEY_CALLBACK_ID = "callbackId";
-    private static final String KEY_DELAY_START = "delayStart";
-    private static final String KEY_ENVIRONMENT = "environment";
-    private static final String KEY_PROCESS_NAME = "processName";
-    private static final String KEY_TRANSACTION_ID = "transactionId";
-    private static final String KEY_DEFAULT_TRACKER = "defaultTracker";
-    private static final String KEY_EXTERNAL_DEVICE_ID = "externalDeviceId";
-    private static final String KEY_URL_STRATEGY = "urlStrategy";
-    private static final String KEY_SEND_IN_BACKGROUND = "sendInBackground";
-    private static final String KEY_PARTNER_PARAMETERS = "partnerParameters";
-    private static final String KEY_CALLBACK_PARAMETERS = "callbackParameters";
-    private static final String KEY_SHOULD_LAUNCH_DEEPLINK = "shouldLaunchDeeplink";
-    private static final String KEY_EVENT_BUFFERING_ENABLED = "eventBufferingEnabled";
-    private static final String KEY_SECRET_ID = "secretId";
-    private static final String KEY_INFO_1 = "info1";
-    private static final String KEY_INFO_2 = "info2";
-    private static final String KEY_INFO_3 = "info3";
-    private static final String KEY_INFO_4 = "info4";
-    private static final String KEY_PRICE = "price";
-    private static final String KEY_SKU = "sku";
-    private static final String KEY_ORDER_ID = "orderId";
-    private static final String KEY_SIGNATURE = "signature";
-    private static final String KEY_PURCHASE_TOKEN = "purchaseToken";
-    private static final String KEY_PURCHASE_TIME = "purchaseTime";
-    private static final String KEY_SET_DEVICE_KNOWN = "isDeviceKnown";
-    private static final String KEY_ATTRIBUTION_CALLBACK = "attributionCallback";
-    private static final String KEY_SESSION_SUCCESS_CALLBACK = "sessionSuccessCallback";
-    private static final String KEY_SESSION_FAILURE_CALLBACK = "sessionFailureCallback";
-    private static final String KEY_EVENT_SUCCESS_CALLBACK = "eventSuccessCallback";
-    private static final String KEY_EVENT_FAILURE_CALLBACK = "eventFailureCallback";
-    private static final String KEY_DEFERRED_DEEPLINK_CALLBACK = "deferredDeeplinkCallback";
-    private static final String KEY_TEST_HAS_CONTEXT = "hasContext";
-    private static final String KEY_TEST_BASE_URL = "baseUrl";
-    private static final String KEY_TEST_GDPR_URL = "gdprUrl";
-    private static final String KEY_TEST_SUBSCRIPTION_URL = "subscriptionUrl";
-    private static final String KEY_TEST_BASE_PATH = "basePath";
-    private static final String KEY_TEST_GDPR_PATH = "gdprPath";
-    private static final String KEY_TEST_SUBSCRIPTION_PATH = "subscriptionPath";
-    private static final String KEY_TEST_TEST_CONNECTION_OPTIONS = "useTestConnectionOptions";
-    private static final String KEY_TEST_TIMER_INTERVAL = "timerIntervalInMilliseconds";
-    private static final String KEY_TEST_TIMER_START = "timerStartInMilliseconds";
-    private static final String KEY_TEST_SESSION_INTERVAL = "sessionIntervalInMilliseconds";
-    private static final String KEY_TEST_SUBSESSION_INTERVAL = "subsessionIntervalInMilliseconds";
-    private static final String KEY_TEST_TRY_INSTALL_REFERRER = "tryInstallReferrer";
-    private static final String KEY_TEST_NO_BACKOFF_WAIT = "noBackoffWait";
-    private static final String KEY_TEST_TEARDOWN = "teardown";
-    // private static final String KEY_READ_MOBILE_EQUIPMENT_IDENTITY = "readMobileEquipmentIdentity";
-
-    private V8Function jsAttributionCallback = null;
-    private V8Function jsSessionSuccessCallback = null;
-    private V8Function jsSessionFailureCallback = null;
-    private V8Function jsEventSuccessCallback = null;
-    private V8Function jsEventFailureCallback = null;
-    private V8Function jsDeferredDeeplinkCallback = null;
-    private boolean shouldLaunchDeeplink = true;
+public class AdjustModule extends KrollModule implements
+        OnAttributionChangedListener,
+        OnEventTrackingSucceededListener,
+        OnEventTrackingFailedListener,
+        OnSessionTrackingSucceededListener,
+        OnSessionTrackingFailedListener,
+        OnDeferredDeeplinkResponseListener,
+        OnRemoteTriggerListener,
+        OnThirdPartySharingSettingsChangedListener {
+    private KrollFunction attributionCallback;
+    private KrollFunction eventTrackingSucceededCallback;
+    private KrollFunction eventTrackingFailedCallback;
+    private KrollFunction sessionTrackingSucceededCallback;
+    private KrollFunction sessionTrackingFailedCallback;
+    private KrollFunction deferredDeeplinkCallback;
+    private KrollFunction remoteTriggerCallback;
+    private KrollFunction thirdPartySharingSettingsChangedCallback;
+    private boolean isDeferredDeeplinkOpeningEnabled = true;
 
     public AdjustModule() {
         super();
     }
 
-    @Kroll.onAppCreate
-    public static void onAppCreate(TiApplication app) {}
+    private Context getContext() {
+        return TiApplication.getInstance().getApplicationContext();
+    }
+
+    private void callback(KrollFunction callback, Object value) {
+        if (callback != null) {
+            callback.callAsync(getKrollObject(), new Object[] { value });
+        }
+    }
+
+    // common
 
     @Kroll.method
-    public void start(Object args) {
-        String appToken = null;
-        String environment = null;
-        String logLevel = null;
-        String sdkPrefix = null;
-        String userAgent = null;
-        String processName = null;
-        String defaultTracker = null;
-        String externalDeviceId = null;
-        String urlStrategy = null;
-        boolean sendInBackground = false;
-        boolean isLogLevelSuppress = false;
-        boolean eventBufferingEnabled = false;
-        boolean isDeviceKnown = false;
-        long secretId = -1L;
-        long info1 = -1L;
-        long info2 = -1L;
-        long info3 = -1L;
-        long info4 = -1L;
-        double delayStart = 0.0;
-        // boolean readMobileEquipmentIdentity = false;
-
-        @SuppressWarnings("unchecked")
-        HashMap<Object, Object> hmArgs = (HashMap<Object, Object>)args;
-        if (hmArgs.containsKey(KEY_APP_TOKEN)) {
-            if (null != hmArgs.get(KEY_APP_TOKEN)) {
-                appToken = hmArgs.get(KEY_APP_TOKEN).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_ENVIRONMENT)) {
-            if (null != hmArgs.get(KEY_ENVIRONMENT)) {
-                environment = hmArgs.get(KEY_ENVIRONMENT).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_LOG_LEVEL)) {
-            if (null != hmArgs.get(KEY_LOG_LEVEL)) {
-                logLevel = hmArgs.get(KEY_LOG_LEVEL).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_USER_AGENT)) {
-            if (null != hmArgs.get(KEY_USER_AGENT)) {
-                userAgent = hmArgs.get(KEY_USER_AGENT).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_PROCESS_NAME)) {
-            if (null != hmArgs.get(KEY_PROCESS_NAME)) {
-                processName = hmArgs.get(KEY_PROCESS_NAME).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_DEFAULT_TRACKER)) {
-            if (null != hmArgs.get(KEY_DEFAULT_TRACKER)) {
-                defaultTracker = hmArgs.get(KEY_DEFAULT_TRACKER).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_EXTERNAL_DEVICE_ID)) {
-            if (null != hmArgs.get(KEY_EXTERNAL_DEVICE_ID)) {
-                externalDeviceId = hmArgs.get(KEY_EXTERNAL_DEVICE_ID).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_URL_STRATEGY)) {
-            if (null != hmArgs.get(KEY_URL_STRATEGY)) {
-                urlStrategy = hmArgs.get(KEY_URL_STRATEGY).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_DELAY_START)) {
-            if (null != hmArgs.get(KEY_DELAY_START)) {
-                String value = hmArgs.get(KEY_DELAY_START).toString();
-                try {
-                    delayStart = Double.parseDouble(value);
-                } catch (NullPointerException e1) {
-                    delayStart = 0.0;
-                } catch (NumberFormatException e2) {
-                    delayStart = 0.0;
-                }
-            }
-        }
-        if (hmArgs.containsKey(KEY_SECRET_ID)) {
-            if (null != hmArgs.get(KEY_SECRET_ID)) {
-                try {
-                    secretId = Long.parseLong(hmArgs.get(KEY_SECRET_ID).toString(), 10);
-                } catch(NumberFormatException ignored) {}
-            }
-        }
-        if (hmArgs.containsKey(KEY_INFO_1)) {
-            if (null != hmArgs.get(KEY_INFO_1)) {
-                try {
-                    info1 = Long.parseLong(hmArgs.get(KEY_INFO_1).toString(), 10);
-                } catch(NumberFormatException ignored) {}
-            }
-        }
-        if (hmArgs.containsKey(KEY_INFO_2)) {
-            if (null != hmArgs.get(KEY_INFO_2)) {
-                try {
-                    info2 = Long.parseLong(hmArgs.get(KEY_INFO_2).toString(), 10);
-                } catch(NumberFormatException ignored) {}
-            }
-        }
-        if (hmArgs.containsKey(KEY_INFO_3)) {
-            if (null != hmArgs.get(KEY_INFO_3)) {
-                try {
-                    info3 = Long.parseLong(hmArgs.get(KEY_INFO_3).toString(), 10);
-                } catch(NumberFormatException ignored) {}
-            }
-        }
-        if (hmArgs.containsKey(KEY_INFO_4)) {
-            if (null != hmArgs.get(KEY_INFO_4)) {
-                try {
-                    info4 = Long.parseLong(hmArgs.get(KEY_INFO_4).toString(), 10);
-                } catch(NumberFormatException ignored) {}
-            }
-        }
-        if (hmArgs.containsKey(KEY_EVENT_BUFFERING_ENABLED)) {
-            if (null != hmArgs.get(KEY_EVENT_BUFFERING_ENABLED)) {
-                String value = hmArgs.get(KEY_EVENT_BUFFERING_ENABLED).toString();
-                eventBufferingEnabled = Boolean.parseBoolean(value);
-            } else {
-                eventBufferingEnabled = false;
-            }
-        }
-        if (hmArgs.containsKey(KEY_SEND_IN_BACKGROUND)) {
-            if (null != hmArgs.get(KEY_SEND_IN_BACKGROUND)) {
-                String value = hmArgs.get(KEY_SEND_IN_BACKGROUND).toString();
-                sendInBackground = Boolean.parseBoolean(value);
-            } else {
-                sendInBackground = false;
-            }
-        }
-        if (hmArgs.containsKey(KEY_SET_DEVICE_KNOWN)) {
-            if (null != hmArgs.get(KEY_SET_DEVICE_KNOWN)) {
-                String value = hmArgs.get(KEY_SET_DEVICE_KNOWN).toString();
-                isDeviceKnown = Boolean.parseBoolean(value);
-            } else {
-                isDeviceKnown = false;
-            }
-        }
-        // if (hmArgs.containsKey(KEY_READ_MOBILE_EQUIPMENT_IDENTITY)) {
-        //     if (null != hmArgs.get(KEY_READ_MOBILE_EQUIPMENT_IDENTITY)) {
-        //         String value = hmArgs.get(KEY_READ_MOBILE_EQUIPMENT_IDENTITY).toString();
-        //         readMobileEquipmentIdentity = Boolean.parseBoolean(value);
-        //     } else {
-        //         readMobileEquipmentIdentity = false;
-        //     }
-        // }
-        if (hmArgs.containsKey(KEY_SHOULD_LAUNCH_DEEPLINK)) {
-            if (null != hmArgs.get(KEY_SHOULD_LAUNCH_DEEPLINK)) {
-                String value = hmArgs.get(KEY_SHOULD_LAUNCH_DEEPLINK).toString();
-                shouldLaunchDeeplink = Boolean.parseBoolean(value);
-            } else {
-                shouldLaunchDeeplink = false;
-            }
-        }
-        if (hmArgs.containsKey(KEY_ATTRIBUTION_CALLBACK)) {
-            if (null != hmArgs.get(KEY_ATTRIBUTION_CALLBACK)) {
-                jsAttributionCallback = (V8Function)hmArgs.get(KEY_ATTRIBUTION_CALLBACK);
-            }
-        }
-        if (hmArgs.containsKey(KEY_SESSION_SUCCESS_CALLBACK)) {
-            if (null != hmArgs.get(KEY_SESSION_SUCCESS_CALLBACK)) {
-                jsSessionSuccessCallback = (V8Function)hmArgs.get(KEY_SESSION_SUCCESS_CALLBACK);
-            }
-        }
-        if (hmArgs.containsKey(KEY_SESSION_FAILURE_CALLBACK)) {
-            if (null != hmArgs.get(KEY_SESSION_FAILURE_CALLBACK)) {
-                jsSessionFailureCallback = (V8Function)hmArgs.get(KEY_SESSION_FAILURE_CALLBACK);
-            }
-        }
-        if (hmArgs.containsKey(KEY_EVENT_SUCCESS_CALLBACK)) {
-            if (null != hmArgs.get(KEY_EVENT_SUCCESS_CALLBACK)) {
-                jsEventSuccessCallback = (V8Function)hmArgs.get(KEY_EVENT_SUCCESS_CALLBACK);
-            }
-        }
-        if (hmArgs.containsKey(KEY_EVENT_FAILURE_CALLBACK)) {
-            if (null != hmArgs.get(KEY_EVENT_FAILURE_CALLBACK)) {
-                jsEventFailureCallback = (V8Function)hmArgs.get(KEY_EVENT_FAILURE_CALLBACK);
-            }
-        }
-        if (hmArgs.containsKey(KEY_DEFERRED_DEEPLINK_CALLBACK)) {
-            if (null != hmArgs.get(KEY_DEFERRED_DEEPLINK_CALLBACK)) {
-                jsDeferredDeeplinkCallback = (V8Function)hmArgs.get(KEY_DEFERRED_DEEPLINK_CALLBACK);
-            }
-        }
-        if (isFieldValid(logLevel)) {
-            if (logLevel.equalsIgnoreCase("SUPPRESS")) {
-                isLogLevelSuppress = true;
-            }
+    public void initSdk(KrollDict parameters) {
+        String appToken = getString(parameters, "appToken");
+        String environment = getString(parameters, "environment");
+        String logLevel = getString(parameters, "logLevel");
+        if (logLevel != null) {
+            logLevel = logLevel.toUpperCase();
         }
 
-        AdjustConfig adjustConfig = new AdjustConfig(getActivity().getApplication(), appToken, environment, isLogLevelSuppress);
+        final AdjustConfig adjustConfig = new AdjustConfig(
+                getContext(),
+                appToken,
+                environment,
+                "SUPPRESS".equals(logLevel));
         if (!adjustConfig.isValid()) {
             return;
         }
 
-        // SDK prefix.
-        if (isFieldValid(SDK_PREFIX)) {
-            adjustConfig.setSdkPrefix(SDK_PREFIX);
+        // SDK prefix
+        String sdkPrefix = getString(parameters, "sdkPrefix");
+        if (sdkPrefix != null) {
+            adjustConfig.setSdkPrefix(sdkPrefix);
         }
 
-        // Log level.
-        if (isFieldValid(logLevel)) {
-            if (logLevel.equalsIgnoreCase("VERBOSE")) {
-                adjustConfig.setLogLevel(LogLevel.VERBOSE);
-            } else if (logLevel.equalsIgnoreCase("DEBUG")) {
-                adjustConfig.setLogLevel(LogLevel.DEBUG);
-            } else if (logLevel.equalsIgnoreCase("INFO")) {
-                adjustConfig.setLogLevel(LogLevel.INFO);
-            } else if (logLevel.equalsIgnoreCase("WARN")) {
-                adjustConfig.setLogLevel(LogLevel.WARN);
-            } else if (logLevel.equalsIgnoreCase("ERROR")) {
-                adjustConfig.setLogLevel(LogLevel.ERROR);
-            } else if (logLevel.equalsIgnoreCase("ASSERT")) {
-                adjustConfig.setLogLevel(LogLevel.ASSERT);
-            } else if (logLevel.equalsIgnoreCase("SUPPRESS")) {
-                adjustConfig.setLogLevel(LogLevel.SUPRESS);
-            } else {
-                adjustConfig.setLogLevel(LogLevel.INFO);
+        // log level
+        if (logLevel != null) {
+            switch (logLevel) {
+                case "VERBOSE":
+                    adjustConfig.setLogLevel(LogLevel.VERBOSE);
+                    break;
+                case "DEBUG":
+                    adjustConfig.setLogLevel(LogLevel.DEBUG);
+                    break;
+                case "WARN":
+                    adjustConfig.setLogLevel(LogLevel.WARN);
+                    break;
+                case "ERROR":
+                    adjustConfig.setLogLevel(LogLevel.ERROR);
+                    break;
+                case "ASSERT":
+                    adjustConfig.setLogLevel(LogLevel.ASSERT);
+                    break;
+                case "SUPPRESS":
+                    adjustConfig.setLogLevel(LogLevel.SUPPRESS);
+                    break;
+                default:
+                    adjustConfig.setLogLevel(LogLevel.INFO);
+                    break;
             }
         }
 
-        // Event buffering.
-        if (eventBufferingEnabled) {
-            adjustConfig.setEventBufferingEnabled(eventBufferingEnabled);
+        // enable / disable flags
+        if (isTrue(parameters, "isCoppaComplianceEnabled")) {
+            adjustConfig.enableCoppaCompliance();
+        }
+        if (isTrue(parameters, "isPlayStoreKidsComplianceEnabled")) {
+            adjustConfig.enablePlayStoreKidsCompliance();
+        }
+        if (isTrue(parameters, "isDeviceIdsReadingOnceEnabled")) {
+            adjustConfig.enableDeviceIdsReadingOnce();
+        }
+        if (isTrue(parameters, "isSendingInBackgroundEnabled")) {
+            adjustConfig.enableSendingInBackground();
+        }
+        if (isTrue(parameters, "isCostDataInAttributionEnabled")) {
+            adjustConfig.enableCostDataInAttribution();
+        }
+        if (isTrue(parameters, "isPreinstallTrackingEnabled")) {
+            adjustConfig.enablePreinstallTracking();
+        }
+        if (isTrue(parameters, "isFirstSessionDelayEnabled")) {
+            adjustConfig.enableFirstSessionDelay();
+        }
+        if (isFalse(parameters, "isAppSetIdReadingEnabled")) {
+            adjustConfig.disableAppSetIdReading();
+        }
+        if (isFalse(parameters, "isDeviceIdsReadingEnabled")) {
+            adjustConfig.disableDeviceIdsReading();
+        }
+        if (isFalse(parameters, "isFbIdReadingEnabled")) {
+            adjustConfig.disableFbIdReading();
+        }
+        if (isFalse(parameters, "isGoogleAdIdReadingEnabled")) {
+            adjustConfig.disableGoogleAdIdReading();
+        }
+        if (isFalse(parameters, "isAndroidIdReadingEnabled")) {
+            adjustConfig.disableAndroidIdReading();
+        }
+        if (isFalse(parameters, "isFireAdIdReadingEnabled")) {
+            adjustConfig.disableFireAdIdReading();
+        }
+        if (isFalse(parameters, "isDeviceIdsFromPluginsReadingEnabled")) {
+            adjustConfig.disableDeviceIdsFromPluginsReading();
         }
 
-        // Background tracking.
-        if (sendInBackground) {
-            adjustConfig.setSendInBackground(sendInBackground);
+        // event deduplication IDs max size
+        Integer eventDeduplicationIdsMaxSize = getInteger(parameters, "eventDeduplicationIdsMaxSize");
+        if (eventDeduplicationIdsMaxSize != null) {
+            adjustConfig.setEventDeduplicationIdsMaxSize(eventDeduplicationIdsMaxSize);
         }
 
-        // Main process name.
-        if (isFieldValid(processName)) {
+        // URL strategy
+        Object[] urlStrategyDomains = getArray(parameters, "urlStrategyDomains");
+        Boolean useSubdomains = getBoolean(parameters, "useSubdomains");
+        Boolean isDataResidency = getBoolean(parameters, "isDataResidency");
+        if (urlStrategyDomains != null && useSubdomains != null && isDataResidency != null) {
+            List<String> domains = new ArrayList<>();
+            for (Object domain : urlStrategyDomains) {
+                if (isFieldValid(domain)) {
+                    domains.add(domain.toString());
+                }
+            }
+            adjustConfig.setUrlStrategy(domains, useSubdomains, isDataResidency);
+        }
+
+        // strings
+        String processName = getString(parameters, "processName");
+        if (processName != null) {
             adjustConfig.setProcessName(processName);
         }
-
-        // Default tracker.
-        if (isFieldValid(defaultTracker)) {
+        String defaultTracker = getString(parameters, "defaultTracker");
+        if (defaultTracker != null) {
             adjustConfig.setDefaultTracker(defaultTracker);
         }
-
-        // External device ID.
-        if (isFieldValid(externalDeviceId)) {
+        String externalDeviceId = getString(parameters, "externalDeviceId");
+        if (externalDeviceId != null) {
             adjustConfig.setExternalDeviceId(externalDeviceId);
         }
+        String preinstallFilePath = getString(parameters, "preinstallFilePath");
+        if (preinstallFilePath != null) {
+            adjustConfig.setPreinstallFilePath(preinstallFilePath);
+        }
+        String fbAppId = getString(parameters, "fbAppId");
+        if (fbAppId != null) {
+            adjustConfig.setFbAppId(fbAppId);
+        }
 
-        // URL strategy.
-        if (isFieldValid(urlStrategy)) {
-            if (urlStrategy.equalsIgnoreCase("china")) {
-                adjustConfig.setUrlStrategy(AdjustConfig.URL_STRATEGY_CHINA);
-            } else if (urlStrategy.equalsIgnoreCase("india")) {
-                adjustConfig.setUrlStrategy(AdjustConfig.URL_STRATEGY_INDIA);
+        // store info
+        Map<String, Object> storeInfo = getMap(parameters, "storeInfo");
+        String storeName = getString(storeInfo, "storeName");
+        if (storeName != null) {
+            AdjustStoreInfo adjustStoreInfo = new AdjustStoreInfo(storeName);
+            String storeAppId = getString(storeInfo, "storeAppId");
+            if (storeAppId != null) {
+                adjustStoreInfo.setStoreAppId(storeAppId);
             }
+            adjustConfig.setStoreInfo(adjustStoreInfo);
         }
 
-        // User agent.
-        if (isFieldValid(userAgent)) {
-            adjustConfig.setUserAgent(userAgent);
-        }
+        // deferred deep link opening
+        Boolean deferredDeeplinkOpening = getBoolean(parameters, "isDeferredDeeplinkOpeningEnabled");
+        isDeferredDeeplinkOpeningEnabled = deferredDeeplinkOpening == null || deferredDeeplinkOpening;
 
-        // Delay start.
-        if (delayStart > 0) {
-            adjustConfig.setDelayStart(delayStart);
-        }
-
-        // App secret.
-        if (secretId != -1 && info1 != -1 && info2 != -1 && info3 != -1 && info4 != -1) {
-            adjustConfig.setAppSecret(secretId, info1, info2, info3, info4);
-        }
-
-        // Is device known.
-        if (isDeviceKnown) {
-            adjustConfig.setDeviceKnown(isDeviceKnown);
-        }
-
-        // Deprecated.
-        // Mobile equipment identity.
-        // if (readMobileEquipmentIdentity) {
-        //     adjustConfig.setReadMobileEquipmentIdentity(readMobileEquipmentIdentity);
-        // }
-
-        // Attribution callback.
-        if (null != jsAttributionCallback) {
+        // callbacks
+        attributionCallback = getFunction(parameters, "attributionCallback");
+        if (attributionCallback != null) {
             adjustConfig.setOnAttributionChangedListener(this);
         }
-
-        // Session success callback.
-        if (null != jsSessionSuccessCallback) {
-            adjustConfig.setOnSessionTrackingSucceededListener(this);
-        }
-
-        // Session failure callback.
-        if (null != jsSessionFailureCallback) {
-            adjustConfig.setOnSessionTrackingFailedListener(this);
-        }
-
-        // Event success callback.
-        if (null != jsEventSuccessCallback) {
+        eventTrackingSucceededCallback = getFunction(parameters, "eventTrackingSucceededCallback");
+        if (eventTrackingSucceededCallback != null) {
             adjustConfig.setOnEventTrackingSucceededListener(this);
         }
-
-        // Event failure callback.
-        if (null != jsEventFailureCallback) {
+        eventTrackingFailedCallback = getFunction(parameters, "eventTrackingFailedCallback");
+        if (eventTrackingFailedCallback != null) {
             adjustConfig.setOnEventTrackingFailedListener(this);
         }
-
-        // Deferred deep link callback.
-        if (null != jsDeferredDeeplinkCallback) {
-            adjustConfig.setOnDeeplinkResponseListener(this);
+        sessionTrackingSucceededCallback = getFunction(parameters, "sessionTrackingSucceededCallback");
+        if (sessionTrackingSucceededCallback != null) {
+            adjustConfig.setOnSessionTrackingSucceededListener(this);
+        }
+        sessionTrackingFailedCallback = getFunction(parameters, "sessionTrackingFailedCallback");
+        if (sessionTrackingFailedCallback != null) {
+            adjustConfig.setOnSessionTrackingFailedListener(this);
+        }
+        deferredDeeplinkCallback = getFunction(parameters, "deferredDeeplinkCallback");
+        adjustConfig.setOnDeferredDeeplinkResponseListener(this);
+        remoteTriggerCallback = getFunction(parameters, "remoteTriggerCallback");
+        if (remoteTriggerCallback != null) {
+            adjustConfig.setOnRemoteTriggerListener(this);
+        }
+        thirdPartySharingSettingsChangedCallback = getFunction(parameters, "thirdPartySharingSettingsChangedCallback");
+        if (thirdPartySharingSettingsChangedCallback != null) {
+            adjustConfig.setOnThirdPartySharingSettingsChangedListener(this);
         }
 
-        // Start SDK.
-        Adjust.onCreate(adjustConfig);
-        Adjust.onResume();
+        Adjust.initSdk(adjustConfig);
     }
 
     @Kroll.method
-    public void trackEvent(Object args) {
-        String eventToken = null;
-        String revenue = null;
-        String currency = null;
-        String transactionId = null;
-        String callbackId = null;
-        Map<String, String> callbackParameters = null;
-        Map<String, String> partnerParameters = null;
+    public void enable() {
+        Adjust.enable();
+    }
 
-        @SuppressWarnings("unchecked")
-        HashMap<Object, Object> hmArgs = (HashMap<Object, Object>)args;
-        if (hmArgs.containsKey(KEY_EVENT_TOKEN)) {
-            if (null != hmArgs.get(KEY_EVENT_TOKEN)) {
-                eventToken = hmArgs.get(KEY_EVENT_TOKEN).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_CURRENCY)) {
-            if (null != hmArgs.get(KEY_CURRENCY)) {
-                currency = hmArgs.get(KEY_CURRENCY).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_REVENUE)) {
-            if (null != hmArgs.get(KEY_REVENUE)) {
-                revenue = hmArgs.get(KEY_REVENUE).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_TRANSACTION_ID)) {
-            if (null != hmArgs.get(KEY_TRANSACTION_ID)) {
-                transactionId = hmArgs.get(KEY_TRANSACTION_ID).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_CALLBACK_ID)) {
-            if (null != hmArgs.get(KEY_CALLBACK_ID)) {
-                callbackId = hmArgs.get(KEY_CALLBACK_ID).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_CALLBACK_PARAMETERS)) {
-            if (hmArgs.get(KEY_CALLBACK_PARAMETERS) != null) {
-                callbackParameters = (Map<String, String>)hmArgs.get(KEY_CALLBACK_PARAMETERS);
-            }
-        }
-        if (hmArgs.containsKey(KEY_PARTNER_PARAMETERS)) {
-            if (hmArgs.get(KEY_PARTNER_PARAMETERS) != null) {
-                partnerParameters = (Map<String, String>)hmArgs.get(KEY_PARTNER_PARAMETERS);
-            }
-        }
+    @Kroll.method
+    public void disable() {
+        Adjust.disable();
+    }
 
-        AdjustEvent adjustEvent = new AdjustEvent(eventToken);
-        if (!adjustEvent.isValid()) {
+    @Kroll.method
+    public void switchToOfflineMode() {
+        Adjust.switchToOfflineMode();
+    }
+
+    @Kroll.method
+    public void switchBackToOnlineMode() {
+        Adjust.switchBackToOnlineMode();
+    }
+
+    @Kroll.method
+    public void trackEvent(KrollDict parameters) {
+        AdjustEvent adjustEvent = eventFromDict(parameters);
+        if (adjustEvent != null) {
+            Adjust.trackEvent(adjustEvent);
+        }
+    }
+
+    @Kroll.method
+    public void trackAdRevenue(KrollDict parameters) {
+        String source = getString(parameters, "source");
+        if (source == null) {
             return;
         }
-
-        // Revenue and currency.
-        if (isFieldValid(revenue) && isFieldValid(currency)) {
-            try {
-                double revenueValue = Double.parseDouble(revenue);
-                adjustEvent.setRevenue(revenueValue, currency);
-            } catch (NullPointerException e1) {
-                // No revenue.
-            } catch (NumberFormatException e2) {
-                // No revenue.
-            }
+        AdjustAdRevenue adjustAdRevenue = new AdjustAdRevenue(source);
+        Double revenue = getDouble(parameters, "revenue");
+        String currency = getString(parameters, "currency");
+        if (revenue != null && currency != null) {
+            adjustAdRevenue.setRevenue(revenue, currency);
         }
-
-        // Callback parameters.
+        Integer adImpressionsCount = getInteger(parameters, "adImpressionsCount");
+        if (adImpressionsCount != null) {
+            adjustAdRevenue.setAdImpressionsCount(adImpressionsCount);
+        }
+        String adRevenueNetwork = getString(parameters, "adRevenueNetwork");
+        if (adRevenueNetwork != null) {
+            adjustAdRevenue.setAdRevenueNetwork(adRevenueNetwork);
+        }
+        String adRevenueUnit = getString(parameters, "adRevenueUnit");
+        if (adRevenueUnit != null) {
+            adjustAdRevenue.setAdRevenueUnit(adRevenueUnit);
+        }
+        String adRevenuePlacement = getString(parameters, "adRevenuePlacement");
+        if (adRevenuePlacement != null) {
+            adjustAdRevenue.setAdRevenuePlacement(adRevenuePlacement);
+        }
+        Object[] callbackParameters = getArray(parameters, "callbackParameters");
         if (callbackParameters != null) {
-            for (Map.Entry<String, String> entry : callbackParameters.entrySet()) {
-                adjustEvent.addCallbackParameter(entry.getKey(), entry.getValue());
+            for (int i = 0; i + 1 < callbackParameters.length; i += 2) {
+                adjustAdRevenue.addCallbackParameter(toStringOrNull(callbackParameters[i]), toStringOrNull(callbackParameters[i + 1]));
             }
         }
-
-        // Partner parameters.
+        Object[] partnerParameters = getArray(parameters, "partnerParameters");
         if (partnerParameters != null) {
-            for (Map.Entry<String, String> entry : partnerParameters.entrySet()) {
-                adjustEvent.addPartnerParameter(entry.getKey(), entry.getValue());
+            for (int i = 0; i + 1 < partnerParameters.length; i += 2) {
+                adjustAdRevenue.addPartnerParameter(toStringOrNull(partnerParameters[i]), toStringOrNull(partnerParameters[i + 1]));
             }
         }
-
-        // Transaction ID.
-        if (isFieldValid(transactionId)) {
-            adjustEvent.setOrderId(transactionId);
-        }
-
-        // Callback ID.
-        if (isFieldValid(callbackId)) {
-            adjustEvent.setCallbackId(callbackId);
-        }
-
-        // Track event.
-        Adjust.trackEvent(adjustEvent);
+        Adjust.trackAdRevenue(adjustAdRevenue);
     }
 
     @Kroll.method
-    public void trackAdRevenue(String source, String payload) {
-        try {
-            JSONObject jsonPayload = new JSONObject(payload);
-            Adjust.trackAdRevenue(source, jsonPayload);
-        } catch (JSONException err) {
-             // "Given ad revenue payload is not a valid JSON string";
+    public void trackThirdPartySharing(KrollDict parameters) {
+        AdjustThirdPartySharing adjustThirdPartySharing = new AdjustThirdPartySharing(getBoolean(parameters, "isEnabled"));
+        Object[] granularOptions = getArray(parameters, "granularOptions");
+        if (granularOptions != null) {
+            for (int i = 0; i + 2 < granularOptions.length; i += 3) {
+                adjustThirdPartySharing.addGranularOption(
+                    toStringOrNull(granularOptions[i]),
+                    toStringOrNull(granularOptions[i + 1]),
+                    toStringOrNull(granularOptions[i + 2]));
+            }
+        }
+        Object[] partnerSharingSettings = getArray(parameters, "partnerSharingSettings");
+        if (partnerSharingSettings != null) {
+            for (int i = 0; i + 2 < partnerSharingSettings.length; i += 3) {
+                adjustThirdPartySharing.addPartnerSharingSetting(
+                    toStringOrNull(partnerSharingSettings[i]),
+                    toStringOrNull(partnerSharingSettings[i + 1]),
+                    Boolean.parseBoolean(String.valueOf(partnerSharingSettings[i + 2])));
+            }
+        }
+        Adjust.trackThirdPartySharing(adjustThirdPartySharing);
+    }
+
+    @Kroll.method
+    public void trackMeasurementConsent(boolean measurementConsent) {
+        Adjust.trackMeasurementConsent(measurementConsent);
+    }
+
+    @Kroll.method
+    public void gdprForgetMe() {
+        Adjust.gdprForgetMe(getContext());
+    }
+
+    @Kroll.method
+    public void processDeeplink(KrollDict parameters) {
+        AdjustDeeplink adjustDeeplink = deeplinkFromDict(parameters);
+        if (adjustDeeplink != null) {
+            Adjust.processDeeplink(adjustDeeplink, getContext());
         }
     }
 
     @Kroll.method
-    public void trackPlayStoreSubscription(Object args) {
-        String price = null;
-        String currency = null;
-        String sku = null;
-        String orderId = null;
-        String signature = null;
-        String purchaseToken = null;
-        String purchaseTime = null;
-        Map<String, String> callbackParameters = null;
-        Map<String, String> partnerParameters = null;
+    public void processAndResolveDeeplink(KrollDict parameters, final KrollFunction callback) {
+        AdjustDeeplink adjustDeeplink = deeplinkFromDict(parameters);
+        if (adjustDeeplink == null) {
+            callback(callback, null);
+            return;
+        }
+        Adjust.processAndResolveDeeplink(adjustDeeplink, getContext(), new OnDeeplinkResolvedListener() {
+            @Override
+            public void onDeeplinkResolved(String resolvedLink) {
+                callback(callback, resolvedLink);
+            }
+        });
+    }
 
-        @SuppressWarnings("unchecked")
-        HashMap<Object, Object> hmArgs = (HashMap<Object, Object>)args;
-        if (hmArgs.containsKey(KEY_PRICE)) {
-            if (null != hmArgs.get(KEY_PRICE)) {
-                price = hmArgs.get(KEY_PRICE).toString();
-            }
+    @Kroll.method
+    public void resolveLinkWithUrl(String url, Object[] resolveUrlSuffixArray, final KrollFunction callback) {
+        String[] suffixes = new String[resolveUrlSuffixArray != null ? resolveUrlSuffixArray.length : 0];
+        for (int i = 0; i < suffixes.length; i += 1) {
+            suffixes[i] = toStringOrNull(resolveUrlSuffixArray[i]);
         }
-        if (hmArgs.containsKey(KEY_CURRENCY)) {
-            if (null != hmArgs.get(KEY_CURRENCY)) {
-                currency = hmArgs.get(KEY_CURRENCY).toString();
+        AdjustLinkResolution.resolveLink(url, suffixes, new AdjustLinkResolution.AdjustLinkResolutionCallback() {
+            @Override
+            public void resolvedLinkCallback(Uri resolvedLink) {
+                callback(callback, resolvedLink != null ? resolvedLink.toString() : null);
             }
-        }
-        if (hmArgs.containsKey(KEY_SKU)) {
-            if (null != hmArgs.get(KEY_SKU)) {
-                sku = hmArgs.get(KEY_SKU).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_ORDER_ID)) {
-            if (null != hmArgs.get(KEY_ORDER_ID)) {
-                orderId = hmArgs.get(KEY_ORDER_ID).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_SIGNATURE)) {
-            if (null != hmArgs.get(KEY_SIGNATURE)) {
-                signature = hmArgs.get(KEY_SIGNATURE).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_PURCHASE_TOKEN)) {
-            if (null != hmArgs.get(KEY_PURCHASE_TOKEN)) {
-                purchaseToken = hmArgs.get(KEY_PURCHASE_TOKEN).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_PURCHASE_TIME)) {
-            if (null != hmArgs.get(KEY_PURCHASE_TIME)) {
-                purchaseTime = hmArgs.get(KEY_PURCHASE_TIME).toString();
-            }
-        }
-        if (hmArgs.containsKey(KEY_CALLBACK_PARAMETERS)) {
-            if (hmArgs.get(KEY_CALLBACK_PARAMETERS) != null) {
-                callbackParameters = (Map<String, String>)hmArgs.get(KEY_CALLBACK_PARAMETERS);
-            }
-        }
-        if (hmArgs.containsKey(KEY_PARTNER_PARAMETERS)) {
-            if (hmArgs.get(KEY_PARTNER_PARAMETERS) != null) {
-                partnerParameters = (Map<String, String>)hmArgs.get(KEY_PARTNER_PARAMETERS);
-            }
-        }
+        });
+    }
 
-        // Convert price to long.
-        long lPrice = -1;
-        if (isFieldValid(price)) {
-            try {
-                lPrice = Long.parseLong(price);
-            } catch (NumberFormatException ignore) {}
-        }
+    @Kroll.method
+    public void setPushToken(String pushToken) {
+        Adjust.setPushToken(pushToken, getContext());
+    }
 
+    @Kroll.method
+    public void addGlobalCallbackParameter(String key, String value) {
+        Adjust.addGlobalCallbackParameter(key, value);
+    }
+
+    @Kroll.method
+    public void removeGlobalCallbackParameter(String key) {
+        Adjust.removeGlobalCallbackParameter(key);
+    }
+
+    @Kroll.method
+    public void removeGlobalCallbackParameters() {
+        Adjust.removeGlobalCallbackParameters();
+    }
+
+    @Kroll.method
+    public void addGlobalPartnerParameter(String key, String value) {
+        Adjust.addGlobalPartnerParameter(key, value);
+    }
+
+    @Kroll.method
+    public void removeGlobalPartnerParameter(String key) {
+        Adjust.removeGlobalPartnerParameter(key);
+    }
+
+    @Kroll.method
+    public void removeGlobalPartnerParameters() {
+        Adjust.removeGlobalPartnerParameters();
+    }
+
+    @Kroll.method
+    public void endFirstSessionDelay() {
+        Adjust.endFirstSessionDelay();
+    }
+
+    @Kroll.method
+    public void enableCoppaComplianceInDelay() {
+        Adjust.enableCoppaComplianceInDelay();
+    }
+
+    @Kroll.method
+    public void disableCoppaComplianceInDelay() {
+        Adjust.disableCoppaComplianceInDelay();
+    }
+
+    @Kroll.method
+    public void setExternalDeviceIdInDelay(String externalDeviceId) {
+        Adjust.setExternalDeviceIdInDelay(externalDeviceId);
+    }
+
+    @Kroll.method
+    public void isEnabled(final KrollFunction callback) {
+        Adjust.isEnabled(getContext(), new OnIsEnabledListener() {
+            @Override
+            public void onIsEnabledRead(boolean isEnabled) {
+                callback(callback, isEnabled);
+            }
+        });
+    }
+
+    @Kroll.method
+    public void getAttribution(final KrollFunction callback) {
+        Adjust.getAttribution(new OnAttributionReadListener() {
+            @Override
+            public void onAttributionRead(AdjustAttribution attribution) {
+                callback(callback, attribution != null ? attributionToDict(attribution) : new KrollDict());
+            }
+        });
+    }
+
+    @Kroll.method
+    public void getAttributionWithTimeout(int timeoutInMilliseconds, final KrollFunction callback) {
+        Adjust.getAttributionWithTimeout(getContext(), timeoutInMilliseconds, new OnAttributionReadListener() {
+            @Override
+            public void onAttributionRead(AdjustAttribution attribution) {
+                callback(callback, attribution != null ? attributionToDict(attribution) : null);
+            }
+        });
+    }
+
+    @Kroll.method
+    public void getAdid(final KrollFunction callback) {
+        Adjust.getAdid(new OnAdidReadListener() {
+            @Override
+            public void onAdidRead(String adid) {
+                callback(callback, adid);
+            }
+        });
+    }
+
+    @Kroll.method
+    public void getAdidWithTimeout(int timeoutInMilliseconds, final KrollFunction callback) {
+        Adjust.getAdidWithTimeout(getContext(), timeoutInMilliseconds, new OnAdidReadListener() {
+            @Override
+            public void onAdidRead(String adid) {
+                callback(callback, adid);
+            }
+        });
+    }
+
+    @Kroll.method
+    public void getLastDeeplink(final KrollFunction callback) {
+        Adjust.getLastDeeplink(getContext(), new OnLastDeeplinkReadListener() {
+            @Override
+            public void onLastDeeplinkRead(Uri deeplink) {
+                callback(callback, deeplink != null ? deeplink.toString() : null);
+            }
+        });
+    }
+
+    @Kroll.method
+    public void getThirdPartySharingSettingsWithTimeout(int timeoutInMilliseconds, final KrollFunction callback) {
+        Adjust.getThirdPartySharingSettingsWithTimeout(getContext(), timeoutInMilliseconds, new OnThirdPartySharingSettingsReadListener() {
+            @Override
+            public void onThirdPartySharingSettingsRead(AdjustThirdPartySharingResult result) {
+                callback(callback, result != null ? result.getThirdPartySharingSettingsJson() : null);
+            }
+        });
+    }
+
+    @Kroll.method
+    public void getSdkVersion(final KrollFunction callback) {
+        Adjust.getSdkVersion(new OnSdkVersionReadListener() {
+            @Override
+            public void onSdkVersionRead(String sdkVersion) {
+                callback(callback, sdkVersion);
+            }
+        });
+    }
+
+    // ios only
+
+    @Kroll.method
+    public void trackAppStoreSubscription(KrollDict parameters) {
+    }
+
+    @Kroll.method
+    public void verifyAppStorePurchase(KrollDict parameters, KrollFunction callback) {
+        callback(callback, new KrollDict());
+    }
+
+    @Kroll.method
+    public void verifyAndTrackAppStorePurchase(KrollDict parameters, KrollFunction callback) {
+        callback(callback, new KrollDict());
+    }
+
+    @Kroll.method
+    public void requestAppTrackingAuthorization(KrollFunction callback) {
+        callback(callback, -1);
+    }
+
+    @Kroll.method
+    public void getAppTrackingAuthorizationStatus(KrollFunction callback) {
+        callback(callback, -1);
+    }
+
+    @Kroll.method
+    public void updateSkanConversionValue(int conversionValue, String coarseValue, boolean lockWindow, KrollFunction callback) {
+        callback(callback, "SKAdNetwork functionality not available on Android platform");
+    }
+
+    @Kroll.method
+    public void getIdfa(KrollFunction callback) {
+        callback(callback, "");
+    }
+
+    @Kroll.method
+    public void getIdfv(KrollFunction callback) {
+        callback(callback, "");
+    }
+
+    // android only
+
+    @Kroll.method
+    public void trackPlayStoreSubscription(KrollDict parameters) {
+        Long price = getLong(parameters, "price");
+        String currency = getString(parameters, "currency");
+        String sku = getString(parameters, "sku");
+        String orderId = getString(parameters, "orderId");
+        String signature = getString(parameters, "signature");
+        String purchaseToken = getString(parameters, "purchaseToken");
         AdjustPlayStoreSubscription subscription = new AdjustPlayStoreSubscription(
-                lPrice,
+                price != null ? price : -1,
                 currency,
                 sku,
                 orderId,
                 signature,
                 purchaseToken);
-
-        // Convert purchase time to long.
-        long lPurchaseTime = -1;
-        if (isFieldValid(purchaseTime)) {
-            try {
-                lPurchaseTime = Long.parseLong(purchaseTime);
-                subscription.setPurchaseTime(lPurchaseTime);
-            } catch (NumberFormatException ignore) {}
+        Long purchaseTime = getLong(parameters, "purchaseTime");
+        if (purchaseTime != null) {
+            subscription.setPurchaseTime(purchaseTime);
         }
-
-        // Callback parameters.
+        Object[] callbackParameters = getArray(parameters, "callbackParameters");
         if (callbackParameters != null) {
-            for (Map.Entry<String, String> entry : callbackParameters.entrySet()) {
-                subscription.addCallbackParameter(entry.getKey(), entry.getValue());
+            for (int i = 0; i + 1 < callbackParameters.length; i += 2) {
+                subscription.addCallbackParameter(toStringOrNull(callbackParameters[i]), toStringOrNull(callbackParameters[i + 1]));
             }
         }
-
-        // Partner parameters.
+        Object[] partnerParameters = getArray(parameters, "partnerParameters");
         if (partnerParameters != null) {
-            for (Map.Entry<String, String> entry : partnerParameters.entrySet()) {
-                subscription.addPartnerParameter(entry.getKey(), entry.getValue());
+            for (int i = 0; i + 1 < partnerParameters.length; i += 2) {
+                subscription.addPartnerParameter(toStringOrNull(partnerParameters[i]), toStringOrNull(partnerParameters[i + 1]));
             }
         }
-
-        // Track subscription.
         Adjust.trackPlayStoreSubscription(subscription);
     }
 
     @Kroll.method
-    public void disableThirdPartySharing() {
-        Adjust.disableThirdPartySharing(getActivity().getApplication());
+    public void verifyPlayStorePurchase(KrollDict parameters, final KrollFunction callback) {
+        AdjustPlayStorePurchase purchase = new AdjustPlayStorePurchase(
+                getString(parameters, "productId"),
+                getString(parameters, "purchaseToken"));
+        Adjust.verifyPlayStorePurchase(purchase, new OnPurchaseVerificationFinishedListener() {
+            @Override
+            public void onVerificationFinished(AdjustPurchaseVerificationResult result) {
+                callback(callback, verificationResultToDict(result));
+            }
+        });
     }
+
+    @Kroll.method
+    public void verifyAndTrackPlayStorePurchase(KrollDict parameters, final KrollFunction callback) {
+        AdjustEvent adjustEvent = eventFromDict(parameters);
+        if (adjustEvent == null) {
+            callback(callback, new KrollDict());
+            return;
+        }
+        Adjust.verifyAndTrackPlayStorePurchase(adjustEvent, new OnPurchaseVerificationFinishedListener() {
+            @Override
+            public void onVerificationFinished(AdjustPurchaseVerificationResult result) {
+                callback(callback, verificationResultToDict(result));
+            }
+        });
+    }
+
+    @Kroll.method
+    public void enablePlayStoreKidsComplianceInDelay() {
+        Adjust.enablePlayStoreKidsComplianceInDelay();
+    }
+
+    @Kroll.method
+    public void disablePlayStoreKidsComplianceInDelay() {
+        Adjust.disablePlayStoreKidsComplianceInDelay();
+    }
+
+    @Kroll.method
+    public void getGoogleAdId(final KrollFunction callback) {
+        Adjust.getGoogleAdId(getContext(), new OnGoogleAdIdReadListener() {
+            @Override
+            public void onGoogleAdIdRead(String googleAdId) {
+                callback(callback, googleAdId);
+            }
+        });
+    }
+
+    @Kroll.method
+    public void getAmazonAdId(final KrollFunction callback) {
+        Adjust.getAmazonAdId(getContext(), new OnAmazonAdIdReadListener() {
+            @Override
+            public void onAmazonAdIdRead(String amazonAdId) {
+                callback(callback, amazonAdId);
+            }
+        });
+    }
+
+    // testing only
 
     @Kroll.method
     public void onResume() {
@@ -637,289 +671,182 @@ public class AdjustModule extends KrollModule implements OnAttributionChangedLis
     }
 
     @Kroll.method
-    public void setEnabled(boolean isEnabled) {
-        Adjust.setEnabled(isEnabled);
-    }
-
-    @Kroll.method
-    public void isEnabled(V8Function callback) {
-        Object[] answer = { Adjust.isEnabled() };
-        callback.call(getKrollObject(), answer);
-    }
-
-    @Kroll.method
-    public void setOfflineMode(boolean isEnabled) {
-        Adjust.setOfflineMode(isEnabled);
-    }
-
-    @Kroll.method
-    public void setPushToken(String pushToken) {
-        Adjust.setPushToken(pushToken, getActivity().getApplication());
-    }
-
-    @Kroll.method
-    public void appWillOpenUrl(String url) {
-        Uri uri = Uri.parse(url);
-        Adjust.appWillOpenUrl(uri, getActivity().getApplication());
-    }
-
-    @Kroll.method
-    public void sendFirstPackages() {
-        Adjust.sendFirstPackages();
-    }
-
-    @Kroll.method
-    public void gdprForgetMe() {
-        Adjust.gdprForgetMe(getActivity().getApplication());
-    }
-
-    @Kroll.method
-    public void addSessionCallbackParameter(String key, String value) {
-        Adjust.addSessionCallbackParameter(key, value);
-    }
-
-    @Kroll.method
-    public void removeSessionCallbackParameter(String key) {
-        Adjust.removeSessionCallbackParameter(key);
-    }
-
-    @Kroll.method
-    public void resetSessionCallbackParameters() {
-        Adjust.resetSessionCallbackParameters();
-    }
-
-    @Kroll.method
-    public void addSessionPartnerParameter(String key, String value) {
-        Adjust.addSessionPartnerParameter(key, value);
-    }
-
-    @Kroll.method
-    public void removeSessionPartnerParameter(String key) {
-        Adjust.removeSessionPartnerParameter(key);
-    }
-
-    @Kroll.method
-    public void resetSessionPartnerParameters() {
-        Adjust.resetSessionPartnerParameters();
-    }
-
-    @Kroll.method
-    public void getAdid(V8Function callback) {
-        Object[] answer = { Adjust.getAdid() };
-        callback.call(getKrollObject(), answer);
-    }
-
-    @Kroll.method
-    public void setReferrer(String referrer) {
-        Adjust.setReferrer(referrer, getActivity().getApplication());
-    }
-
-    @Kroll.method
-    public void getGoogleAdId(final V8Function callback) {
-        Adjust.getGoogleAdId(getActivity().getApplication(), new OnDeviceIdsRead() { 
-            @Override
-            public void onGoogleAdIdRead(String gpsAdId) {
-                Object[] answer = { gpsAdId };
-                callback.call(getKrollObject(), answer);
-            }
-        });
-    }
-
-    @Kroll.method
-    public void getAmazonAdId(V8Function callback) {
-        Object[] answer = { Adjust.getAmazonAdId(getActivity().getApplication())};
-        callback.call(getKrollObject(), answer);
-    }
-
-    @Kroll.method
-    public void getAttribution(V8Function callback) {
-        callback.call(getKrollObject(), (HashMap<String, String>)AdjustUtil.attributionToMap(Adjust.getAttribution()));
-    }
-
-    @Kroll.method
-    public void getSdkVersion(V8Function callback) {
-        Object[] answer = { SDK_PREFIX + "@" + Adjust.getSdkVersion() };
-        callback.call(getKrollObject(), answer);
-    }
-
-    @Kroll.method
-    public void getIdfa(V8Function callback) {
-        // No idfa getter in Android.
-        Object[] answer = { "" };
-        callback.call(getKrollObject(), answer);
-    }
-
-    @Kroll.method
-    public void requestTrackingAuthorizationWithCompletionHandler(V8Function callback) {
-        // Mo authorization wrapper in Android.
-        Object[] answer = { "" };
-        callback.call(getKrollObject(), answer);
-    }
-
-    @Kroll.method
-    public void trackAppStoreSubscription(Object args) {}
-
-    // For testing purposes only.
-    @Kroll.method
-    public void teardown() {
-        this.jsAttributionCallback = null;
-        this.jsEventSuccessCallback = null;
-        this.jsEventFailureCallback = null;
-        this.jsSessionSuccessCallback = null;
-        this.jsSessionFailureCallback = null;
-        this.jsDeferredDeeplinkCallback = null;
-    }
-
-    // For testing purposes only.
-    @Kroll.method
-    public void setTestOptions(Object args) {
-        if (args == null) {
-            return;
+    public void setTestOptions(KrollDict parameters) {
+        AdjustTestOptions testOptions = new AdjustTestOptions();
+        if (isTrue(parameters, "deleteState")) {
+            testOptions.context = getContext();
         }
-
-        final AdjustTestOptions testOptions = new AdjustTestOptions();
-
-        @SuppressWarnings("unchecked")
-        HashMap<Object, Object> hmArgs = (HashMap<Object, Object>)args;
-        if (hmArgs.containsKey(KEY_TEST_HAS_CONTEXT)) {
-            if (null != hmArgs.get(KEY_TEST_HAS_CONTEXT)) {
-                boolean value = Boolean.parseBoolean(hmArgs.get(KEY_TEST_HAS_CONTEXT).toString());
-                if (value) {
-                    testOptions.context = getActivity().getApplication();
-                }
-            }
+        String testUrlOverwrite = getString(parameters, "testUrlOverwrite");
+        if (testUrlOverwrite != null) {
+            testOptions.baseUrl = testUrlOverwrite;
+            testOptions.gdprUrl = testUrlOverwrite;
+            testOptions.subscriptionUrl = testUrlOverwrite;
+            testOptions.purchaseVerificationUrl = testUrlOverwrite;
         }
-        if (hmArgs.containsKey(KEY_TEST_BASE_URL)) {
-            if (null != hmArgs.get(KEY_TEST_BASE_URL)) {
-                String value = hmArgs.get(KEY_TEST_BASE_URL).toString();
-                testOptions.baseUrl = value;
-            }
+        String extraPath = getString(parameters, "extraPath");
+        if (extraPath != null) {
+            testOptions.basePath = extraPath;
+            testOptions.gdprPath = extraPath;
+            testOptions.subscriptionPath = extraPath;
+            testOptions.purchaseVerificationPath = extraPath;
         }
-        if (hmArgs.containsKey(KEY_TEST_GDPR_URL)) {
-            if (null != hmArgs.get(KEY_TEST_GDPR_URL)) {
-                String value = hmArgs.get(KEY_TEST_GDPR_URL).toString();
-                testOptions.gdprUrl = value;
-            }
+        Long timerInterval = getLong(parameters, "timerIntervalInMilliseconds");
+        if (timerInterval != null) {
+            testOptions.timerIntervalInMilliseconds = timerInterval;
         }
-        if (hmArgs.containsKey(KEY_TEST_BASE_PATH)) {
-            if (null != hmArgs.get(KEY_TEST_BASE_PATH)) {
-                String value = hmArgs.get(KEY_TEST_BASE_PATH).toString();
-                testOptions.basePath = value;
-            }
+        Long timerStart = getLong(parameters, "timerStartInMilliseconds");
+        if (timerStart != null) {
+            testOptions.timerStartInMilliseconds = timerStart;
         }
-        if (hmArgs.containsKey(KEY_TEST_GDPR_PATH)) {
-            if (null != hmArgs.get(KEY_TEST_GDPR_PATH)) {
-                String value = hmArgs.get(KEY_TEST_GDPR_PATH).toString();
-                testOptions.gdprPath = value;
-            }
+        Long sessionInterval = getLong(parameters, "sessionIntervalInMilliseconds");
+        if (sessionInterval != null) {
+            testOptions.sessionIntervalInMilliseconds = sessionInterval;
         }
-        // if (hmArgs.containsKey(KEY_TEST_TEST_CONNECTION_OPTIONS)) {
-        //     if (null != hmArgs.get(KEY_TEST_TEST_CONNECTION_OPTIONS)) {
-        //         boolean value = Boolean.parseBoolean(hmArgs.get(KEY_TEST_TEST_CONNECTION_OPTIONS).toString());
-        //         testOptions.useTestConnectionOptions = value;
-        //     }
-        // }
-        if (hmArgs.containsKey(KEY_TEST_TIMER_INTERVAL)) {
-            if (null != hmArgs.get(KEY_TEST_TIMER_INTERVAL)) {
-                try {
-                    Long value = Long.parseLong(hmArgs.get(KEY_TEST_TIMER_INTERVAL).toString());
-                    testOptions.timerIntervalInMilliseconds = value;
-                } catch (NumberFormatException ex) {
-                    ex.printStackTrace();
-                }
-            }
+        Long subsessionInterval = getLong(parameters, "subsessionIntervalInMilliseconds");
+        if (subsessionInterval != null) {
+            testOptions.subsessionIntervalInMilliseconds = subsessionInterval;
         }
-        if (hmArgs.containsKey(KEY_TEST_TIMER_START)) {
-            if (null != hmArgs.get(KEY_TEST_TIMER_START)) {
-                try {
-                    Long value = Long.parseLong(hmArgs.get(KEY_TEST_TIMER_START).toString());
-                    testOptions.timerStartInMilliseconds = value;
-                } catch (NumberFormatException ex) {
-                    ex.printStackTrace();
-                }
-            }
+        Boolean teardown = getBoolean(parameters, "teardown");
+        if (teardown != null) {
+            testOptions.teardown = teardown;
         }
-        if (hmArgs.containsKey(KEY_TEST_SESSION_INTERVAL)) {
-            if (null != hmArgs.get(KEY_TEST_SESSION_INTERVAL)) {
-                try {
-                    Long value = Long.parseLong(hmArgs.get(KEY_TEST_SESSION_INTERVAL).toString());
-                    testOptions.sessionIntervalInMilliseconds = value;
-                } catch (NumberFormatException ex) {
-                    ex.printStackTrace();
-                }
-            }
+        Boolean noBackoffWait = getBoolean(parameters, "noBackoffWait");
+        if (noBackoffWait != null) {
+            testOptions.noBackoffWait = noBackoffWait;
         }
-        if (hmArgs.containsKey(KEY_TEST_SUBSESSION_INTERVAL)) {
-            if (null != hmArgs.get(KEY_TEST_SUBSESSION_INTERVAL)) {
-                try {
-                    Long value = Long.parseLong(hmArgs.get(KEY_TEST_SUBSESSION_INTERVAL).toString());
-                    testOptions.subsessionIntervalInMilliseconds = value;
-                } catch (NumberFormatException ex) {
-                    ex.printStackTrace();
-                }
-            }
+        Boolean ignoreSystemLifecycleBootstrap = getBoolean(parameters, "ignoreSystemLifecycleBootstrap");
+        if (ignoreSystemLifecycleBootstrap != null) {
+            testOptions.ignoreSystemLifecycleBootstrap = ignoreSystemLifecycleBootstrap;
         }
-        if (hmArgs.containsKey(KEY_TEST_NO_BACKOFF_WAIT)) {
-            if (null != hmArgs.get(KEY_TEST_NO_BACKOFF_WAIT)) {
-                boolean value = Boolean.parseBoolean(hmArgs.get(KEY_TEST_NO_BACKOFF_WAIT).toString());
-                testOptions.noBackoffWait = value;
-            }
-        }
-        if (hmArgs.containsKey(KEY_TEST_TRY_INSTALL_REFERRER)) {
-            if (null != hmArgs.get(KEY_TEST_TRY_INSTALL_REFERRER)) {
-                boolean value = Boolean.parseBoolean(hmArgs.get(KEY_TEST_TRY_INSTALL_REFERRER).toString());
-                testOptions.tryInstallReferrer = value;
-            } else {
-                testOptions.tryInstallReferrer = false;
-            }
-        }
-        if (hmArgs.containsKey(KEY_TEST_TEARDOWN)) {
-            if (null != hmArgs.get(KEY_TEST_TEARDOWN)) {
-                boolean value = Boolean.parseBoolean(hmArgs.get(KEY_TEST_TEARDOWN).toString());
-                testOptions.teardown = value;
-            }
-        }
-
         Adjust.setTestOptions(testOptions);
     }
-    
+
+    @Kroll.method
+    public void teardown() {
+        attributionCallback = null;
+        eventTrackingSucceededCallback = null;
+        eventTrackingFailedCallback = null;
+        sessionTrackingSucceededCallback = null;
+        sessionTrackingFailedCallback = null;
+        deferredDeeplinkCallback = null;
+        remoteTriggerCallback = null;
+        thirdPartySharingSettingsChangedCallback = null;
+        isDeferredDeeplinkOpeningEnabled = true;
+    }
+
+    // native callbacks
+
     @Override
     public void onAttributionChanged(AdjustAttribution attribution) {
-        jsAttributionCallback.call(getKrollObject(), (HashMap<String, String>)AdjustUtil.attributionToMap(attribution));
+        if (attribution != null) {
+            callback(attributionCallback, attributionToDict(attribution));
+        }
     }
 
     @Override
-    public void onFinishedEventTrackingSucceeded(AdjustEventSuccess event) {
-        jsEventSuccessCallback.call(getKrollObject(), (HashMap<String, String>)AdjustUtil.eventSuccessToMap(event));
+    public void onEventTrackingSucceeded(AdjustEventSuccess eventSuccess) {
+        if (eventSuccess != null) {
+            callback(eventTrackingSucceededCallback, eventSuccessToDict(eventSuccess));
+        }
     }
 
     @Override
-    public void onFinishedEventTrackingFailed(AdjustEventFailure event) {
-        jsEventFailureCallback.call(getKrollObject(), (HashMap<String, String>)AdjustUtil.eventFailureToMap(event));
+    public void onEventTrackingFailed(AdjustEventFailure eventFailure) {
+        if (eventFailure != null) {
+            callback(eventTrackingFailedCallback, eventFailureToDict(eventFailure));
+        }
     }
 
     @Override
-    public void onFinishedSessionTrackingSucceeded(AdjustSessionSuccess session) {
-        jsSessionSuccessCallback.call(getKrollObject(), (HashMap<String, String>)AdjustUtil.sessionSuccessToMap(session));
+    public void onSessionTrackingSucceeded(AdjustSessionSuccess sessionSuccess) {
+        if (sessionSuccess != null) {
+            callback(sessionTrackingSucceededCallback, sessionSuccessToDict(sessionSuccess));
+        }
     }
 
     @Override
-    public void onFinishedSessionTrackingFailed(AdjustSessionFailure session) {
-        jsSessionFailureCallback.call(getKrollObject(), (HashMap<String, String>)AdjustUtil.sessionFailureToMap(session));
+    public void onSessionTrackingFailed(AdjustSessionFailure sessionFailure) {
+        if (sessionFailure != null) {
+            callback(sessionTrackingFailedCallback, sessionFailureToDict(sessionFailure));
+        }
     }
 
     @Override
-    public boolean launchReceivedDeeplink(Uri uri) {
-        jsDeferredDeeplinkCallback.call(getKrollObject(), (HashMap<String, String>)AdjustUtil.deferredDeeplinkToMap(uri));
-        return this.shouldLaunchDeeplink;
+    public boolean launchReceivedDeeplink(Uri deeplink) {
+        if (deeplink != null) {
+            callback(deferredDeeplinkCallback, deeplink.toString());
+        }
+        return isDeferredDeeplinkOpeningEnabled;
     }
 
-    private boolean isFieldValid(String field) {
-        if (null != field) {
-            if (!field.equals("")) {
-                return true;
+    @Override
+    public void onRemoteTrigger(AdjustRemoteTrigger remoteTrigger) {
+        callback(remoteTriggerCallback, remoteTriggerToDict(remoteTrigger));
+    }
+
+    @Override
+    public void onThirdPartySharingSettingsChanged(AdjustThirdPartySharingResult result) {
+        callback(thirdPartySharingSettingsChangedCallback, thirdPartySharingResultToDict(result));
+    }
+
+    // helpers
+
+    private AdjustEvent eventFromDict(Map<String, Object> parameters) {
+        String eventToken = getString(parameters, "eventToken");
+        if (eventToken == null) {
+            return null;
+        }
+        AdjustEvent adjustEvent = new AdjustEvent(eventToken);
+        Double revenue = getDouble(parameters, "revenue");
+        String currency = getString(parameters, "currency");
+        if (revenue != null && currency != null) {
+            adjustEvent.setRevenue(revenue, currency);
+        }
+        String transactionId = getString(parameters, "transactionId");
+        if (transactionId != null) {
+            adjustEvent.setOrderId(transactionId);
+        }
+        String deduplicationId = getString(parameters, "deduplicationId");
+        if (deduplicationId != null) {
+            adjustEvent.setDeduplicationId(deduplicationId);
+        }
+        String callbackId = getString(parameters, "callbackId");
+        if (callbackId != null) {
+            adjustEvent.setCallbackId(callbackId);
+        }
+        String productId = getString(parameters, "productId");
+        if (productId != null) {
+            adjustEvent.setProductId(productId);
+        }
+        String purchaseToken = getString(parameters, "purchaseToken");
+        if (purchaseToken != null) {
+            adjustEvent.setPurchaseToken(purchaseToken);
+        }
+        Object[] callbackParameters = getArray(parameters, "callbackParameters");
+        if (callbackParameters != null) {
+            for (int i = 0; i + 1 < callbackParameters.length; i += 2) {
+                adjustEvent.addCallbackParameter(toStringOrNull(callbackParameters[i]), toStringOrNull(callbackParameters[i + 1]));
             }
         }
-        return false;
+        Object[] partnerParameters = getArray(parameters, "partnerParameters");
+        if (partnerParameters != null) {
+            for (int i = 0; i + 1 < partnerParameters.length; i += 2) {
+                adjustEvent.addPartnerParameter(toStringOrNull(partnerParameters[i]), toStringOrNull(partnerParameters[i + 1]));
+            }
+        }
+        return adjustEvent;
+    }
+
+    private AdjustDeeplink deeplinkFromDict(Map<String, Object> parameters) {
+        String deeplink = getString(parameters, "deeplink");
+        if (deeplink == null) {
+            return null;
+        }
+        AdjustDeeplink adjustDeeplink = new AdjustDeeplink(Uri.parse(deeplink));
+        String referrer = getString(parameters, "referrer");
+        if (referrer != null) {
+            adjustDeeplink.setReferrer(Uri.parse(referrer));
+        }
+        return adjustDeeplink;
     }
 }

@@ -3,230 +3,216 @@
 //  Adjust SDK
 //
 //  Created by Uglješa Erceg (@uerceg) on 18th May 2017.
-//  Copyright © 2017-2019 Adjust GmbH. All rights reserved.
+//  Copyright © 2017-Present Adjust GmbH. All rights reserved.
 //
 
-#import <objc/runtime.h>
 #import "TiAdjustModuleDelegate.h"
-
-static dispatch_once_t onceToken;
-static TiAdjustModuleDelegate *defaultInstance = nil;
 
 @implementation TiAdjustModuleDelegate
 
-+ (id)getInstanceWithSwizzleOfAttributionCallback:(BOOL)swizzleAttributionCallback
-                             eventSuccessCallback:(BOOL)swizzleEventSuccessCallback
-                             eventFailureCallback:(BOOL)swizzleEventFailureCallback
-                           sessionSuccessCallback:(BOOL)swizzleSessionSuccessCallback
-                           sessionFailureCallback:(BOOL)swizzleSessionFailureCallback
-                         deferredDeeplinkCallback:(BOOL)swizzleDeferredDeeplinkCallback
-                     shouldLaunchDeferredDeeplink:(BOOL)shouldLaunchDeferredDeeplink
-                                       withModule:(TiAdjustModule *)module {
-    dispatch_once(&onceToken, ^{
-        defaultInstance = [[TiAdjustModuleDelegate alloc] init];
-
-        // Do the swizzling where and if needed.
-        if (swizzleAttributionCallback) {
-            [defaultInstance swizzleCallbackMethod:@selector(adjustAttributionChanged:)
-                                        withMethod:@selector(adjustAttributionChangedWannabe:)];
-        }
-        if (swizzleEventSuccessCallback) {
-            [defaultInstance swizzleCallbackMethod:@selector(adjustEventTrackingSucceeded:)
-                                        withMethod:@selector(adjustEventTrackingSucceededWannabe:)];
-        }
-        if (swizzleEventFailureCallback) {
-            [defaultInstance swizzleCallbackMethod:@selector(adjustEventTrackingFailed:)
-                                        withMethod:@selector(adjustEventTrackingFailedWannabe:)];
-        }
-        if (swizzleSessionSuccessCallback) {
-            [defaultInstance swizzleCallbackMethod:@selector(adjustSessionTrackingSucceeded:)
-                                        withMethod:@selector(adjustSessionTrackingSucceededWannabe:)];
-        }
-        if (swizzleSessionFailureCallback) {
-            [defaultInstance swizzleCallbackMethod:@selector(adjustSessionTrackingFailed:)
-                                        withMethod:@selector(adjustSessionTrackingFailedWananbe:)];
-        }
-        if (swizzleDeferredDeeplinkCallback) {
-            [defaultInstance swizzleCallbackMethod:@selector(adjustDeeplinkResponse:)
-                                        withMethod:@selector(adjustDeeplinkResponseWannabe:)];
-        }
-
-        [defaultInstance setShouldLaunchDeferredDeeplink:shouldLaunchDeferredDeeplink];
-        [defaultInstance setAdjustModule:module];
-    });
-
-    return defaultInstance;
-}
-
-+ (void)teardown {
-    defaultInstance = nil;
-    onceToken = 0;
-}
-
-- (id)init {
+- (instancetype)init {
     self = [super init];
-    if (nil == self) {
-        return nil;
+    if (self != nil) {
+        _isDeferredDeeplinkOpeningEnabled = YES;
     }
     return self;
 }
 
-- (void)adjustAttributionChangedWannabe:(ADJAttribution *)attribution {
-    if (nil == attribution) {
-        return;
+// The native SDK checks which delegate methods exist (and reports that to the backend),
+// so only the callbacks which the app has set count as implemented.
+- (BOOL)respondsToSelector:(SEL)aSelector {
+    if (aSelector == @selector(adjustAttributionChanged:)) {
+        return self.attributionCallback != nil;
     }
-    if (nil == self.adjustModule.jsAttributionCallback) {
-        return;
+    if (aSelector == @selector(adjustEventTrackingSucceeded:)) {
+        return self.eventTrackingSucceededCallback != nil;
     }
+    if (aSelector == @selector(adjustEventTrackingFailed:)) {
+        return self.eventTrackingFailedCallback != nil;
+    }
+    if (aSelector == @selector(adjustSessionTrackingSucceeded:)) {
+        return self.sessionTrackingSucceededCallback != nil;
+    }
+    if (aSelector == @selector(adjustSessionTrackingFailed:)) {
+        return self.sessionTrackingFailedCallback != nil;
+    }
+    if (aSelector == @selector(adjustDeferredDeeplinkReceived:)) {
+        return self.deferredDeeplinkCallback != nil || !self.isDeferredDeeplinkOpeningEnabled;
+    }
+    if (aSelector == @selector(adjustSkanUpdatedWithConversionData:)) {
+        return self.skanUpdatedCallback != nil;
+    }
+    if (aSelector == @selector(adjustRemoteTriggerReceived:)) {
+        return self.remoteTriggerCallback != nil;
+    }
+    if (aSelector == @selector(adjustThirdPartySharingSettingsChanged:)) {
+        return self.thirdPartySharingSettingsChangedCallback != nil;
+    }
+    return [super respondsToSelector:aSelector];
+}
 
+- (BOOL)hasAnyCallback {
+    return self.attributionCallback != nil
+        || self.eventTrackingSucceededCallback != nil
+        || self.eventTrackingFailedCallback != nil
+        || self.sessionTrackingSucceededCallback != nil
+        || self.sessionTrackingFailedCallback != nil
+        || self.deferredDeeplinkCallback != nil
+        || self.skanUpdatedCallback != nil
+        || self.remoteTriggerCallback != nil
+        || self.thirdPartySharingSettingsChangedCallback != nil
+        || !self.isDeferredDeeplinkOpeningEnabled;
+}
+
+#pragma mark - AdjustDelegate
+
+- (void)adjustAttributionChanged:(ADJAttribution *)attribution {
+    if (attribution == nil) {
+        return;
+    }
+    [TiAdjustModuleDelegate call:self.attributionCallback
+                       withValue:[TiAdjustModuleDelegate dictionaryFromAttribution:attribution]];
+}
+
+- (void)adjustEventTrackingSucceeded:(ADJEventSuccess *)eventSuccess {
+    if (eventSuccess == nil) {
+        return;
+    }
     NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
-    [self addValueOrEmpty:attribution.trackerToken forKey:@"trackerToken" toDictionary:dictionary];
-    [self addValueOrEmpty:attribution.trackerName forKey:@"trackerName" toDictionary:dictionary];
-    [self addValueOrEmpty:attribution.network forKey:@"network" toDictionary:dictionary];
-    [self addValueOrEmpty:attribution.campaign forKey:@"campaign" toDictionary:dictionary];
-    [self addValueOrEmpty:attribution.creative forKey:@"creative" toDictionary:dictionary];
-    [self addValueOrEmpty:attribution.adgroup forKey:@"adgroup" toDictionary:dictionary];
-    [self addValueOrEmpty:attribution.clickLabel forKey:@"clickLabel" toDictionary:dictionary];
-    [self addValueOrEmpty:attribution.adid forKey:@"adid" toDictionary:dictionary];
-
-    NSArray *array = [NSArray arrayWithObjects:dictionary, nil];
-    [self.adjustModule.jsAttributionCallback call:array thisObject:nil];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventSuccess.message withKey:@"message" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventSuccess.timestamp withKey:@"timestamp" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventSuccess.adid withKey:@"adid" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventSuccess.eventToken withKey:@"eventToken" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventSuccess.callbackId withKey:@"callbackId" toDictionary:dictionary];
+    if (eventSuccess.jsonResponse != nil) {
+        [dictionary setObject:[TiAdjustModuleDelegate jsonStringFromObject:eventSuccess.jsonResponse] forKey:@"jsonResponse"];
+    }
+    [TiAdjustModuleDelegate call:self.eventTrackingSucceededCallback withValue:dictionary];
 }
 
-- (void)adjustEventTrackingSucceededWannabe:(ADJEventSuccess *)eventSuccessResponseData {
-    if (nil == eventSuccessResponseData) {
+- (void)adjustEventTrackingFailed:(ADJEventFailure *)eventFailure {
+    if (eventFailure == nil) {
         return;
     }
-    if (nil == self.adjustModule.jsEventSuccessCallback) {
-        return;
-    }
-
     NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
-    [self addValueOrEmpty:eventSuccessResponseData.message forKey:@"message" toDictionary:dictionary];
-    [self addValueOrEmpty:eventSuccessResponseData.timeStamp forKey:@"timestamp" toDictionary:dictionary];
-    [self addValueOrEmpty:eventSuccessResponseData.adid forKey:@"adid" toDictionary:dictionary];
-    [self addValueOrEmpty:eventSuccessResponseData.eventToken forKey:@"eventToken" toDictionary:dictionary];
-    [self addValueOrEmpty:eventSuccessResponseData.callbackId forKey:@"callbackId" toDictionary:dictionary];
-    if (eventSuccessResponseData.jsonResponse != nil) {
-        NSData *dataJsonResponse = [NSJSONSerialization dataWithJSONObject:eventSuccessResponseData.jsonResponse options:0 error:nil];
-        NSString *stringJsonResponse = [[NSString alloc] initWithBytes:[dataJsonResponse bytes]
-                                                                length:[dataJsonResponse length]
-                                                              encoding:NSUTF8StringEncoding];
-        [dictionary setObject:stringJsonResponse forKey:@"jsonResponse"];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventFailure.message withKey:@"message" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventFailure.timestamp withKey:@"timestamp" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventFailure.adid withKey:@"adid" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventFailure.eventToken withKey:@"eventToken" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:eventFailure.callbackId withKey:@"callbackId" toDictionary:dictionary];
+    [dictionary setObject:(eventFailure.willRetry ? @"true" : @"false") forKey:@"willRetry"];
+    if (eventFailure.jsonResponse != nil) {
+        [dictionary setObject:[TiAdjustModuleDelegate jsonStringFromObject:eventFailure.jsonResponse] forKey:@"jsonResponse"];
     }
-
-    NSArray *array = [NSArray arrayWithObjects:dictionary, nil];
-    [self.adjustModule.jsEventSuccessCallback call:array thisObject:nil];
+    [TiAdjustModuleDelegate call:self.eventTrackingFailedCallback withValue:dictionary];
 }
 
-- (void)adjustEventTrackingFailedWannabe:(ADJEventFailure *)eventFailureResponseData {
-    if (nil == eventFailureResponseData) {
+- (void)adjustSessionTrackingSucceeded:(ADJSessionSuccess *)sessionSuccess {
+    if (sessionSuccess == nil) {
         return;
     }
-    if (nil == self.adjustModule.jsEventFailureCallback) {
-        return;
-    }
-
     NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
-    [self addValueOrEmpty:eventFailureResponseData.message forKey:@"message" toDictionary:dictionary];
-    [self addValueOrEmpty:eventFailureResponseData.timeStamp forKey:@"timestamp" toDictionary:dictionary];
-    [self addValueOrEmpty:eventFailureResponseData.adid forKey:@"adid" toDictionary:dictionary];
-    [self addValueOrEmpty:eventFailureResponseData.eventToken forKey:@"eventToken" toDictionary:dictionary];
-    [self addValueOrEmpty:eventFailureResponseData.callbackId forKey:@"callbackId" toDictionary:dictionary];
-    [self addValueOrEmpty:(eventFailureResponseData.willRetry ? @"true" : @"false") forKey:@"willRetry" toDictionary:dictionary];
-    if (eventFailureResponseData.jsonResponse != nil) {
-        NSData *dataJsonResponse = [NSJSONSerialization dataWithJSONObject:eventFailureResponseData.jsonResponse options:0 error:nil];
-        NSString *stringJsonResponse = [[NSString alloc] initWithBytes:[dataJsonResponse bytes]
-                                                                length:[dataJsonResponse length]
-                                                              encoding:NSUTF8StringEncoding];
-        [dictionary setObject:stringJsonResponse forKey:@"jsonResponse"];
+    [TiAdjustModuleDelegate addValueOrEmpty:sessionSuccess.message withKey:@"message" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:sessionSuccess.timestamp withKey:@"timestamp" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:sessionSuccess.adid withKey:@"adid" toDictionary:dictionary];
+    if (sessionSuccess.jsonResponse != nil) {
+        [dictionary setObject:[TiAdjustModuleDelegate jsonStringFromObject:sessionSuccess.jsonResponse] forKey:@"jsonResponse"];
     }
-
-    NSArray *array = [NSArray arrayWithObjects:dictionary, nil];
-    [self.adjustModule.jsEventFailureCallback call:array thisObject:nil];
+    [TiAdjustModuleDelegate call:self.sessionTrackingSucceededCallback withValue:dictionary];
 }
 
-
-- (void)adjustSessionTrackingSucceededWannabe:(ADJSessionSuccess *)sessionSuccessResponseData {
-    if (nil == sessionSuccessResponseData) {
+- (void)adjustSessionTrackingFailed:(ADJSessionFailure *)sessionFailure {
+    if (sessionFailure == nil) {
         return;
     }
-    if (nil == self.adjustModule.jsSessionSuccessCallback) {
-        return;
-    }
-
     NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
-    [self addValueOrEmpty:sessionSuccessResponseData.message forKey:@"message" toDictionary:dictionary];
-    [self addValueOrEmpty:sessionSuccessResponseData.timeStamp forKey:@"timestamp" toDictionary:dictionary];
-    [self addValueOrEmpty:sessionSuccessResponseData.adid forKey:@"adid" toDictionary:dictionary];
-    if (sessionSuccessResponseData.jsonResponse != nil) {
-        NSData *dataJsonResponse = [NSJSONSerialization dataWithJSONObject:sessionSuccessResponseData.jsonResponse options:0 error:nil];
-        NSString *stringJsonResponse = [[NSString alloc] initWithBytes:[dataJsonResponse bytes]
-                                                                length:[dataJsonResponse length]
-                                                              encoding:NSUTF8StringEncoding];
-        [dictionary setObject:stringJsonResponse forKey:@"jsonResponse"];
+    [TiAdjustModuleDelegate addValueOrEmpty:sessionFailure.message withKey:@"message" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:sessionFailure.timestamp withKey:@"timestamp" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:sessionFailure.adid withKey:@"adid" toDictionary:dictionary];
+    [dictionary setObject:(sessionFailure.willRetry ? @"true" : @"false") forKey:@"willRetry"];
+    if (sessionFailure.jsonResponse != nil) {
+        [dictionary setObject:[TiAdjustModuleDelegate jsonStringFromObject:sessionFailure.jsonResponse] forKey:@"jsonResponse"];
     }
-
-    NSArray *array = [NSArray arrayWithObjects:dictionary, nil];
-    [self.adjustModule.jsSessionSuccessCallback call:array thisObject:nil];
+    [TiAdjustModuleDelegate call:self.sessionTrackingFailedCallback withValue:dictionary];
 }
 
-- (void)adjustSessionTrackingFailedWananbe:(ADJSessionFailure *)sessionFailureResponseData {
-    if (nil == sessionFailureResponseData) {
-        return;
-    }
-    if (nil == self.adjustModule.jsSessionFailureCallback) {
-        return;
-    }
+- (BOOL)adjustDeferredDeeplinkReceived:(NSURL *)deeplink {
+    [TiAdjustModuleDelegate call:self.deferredDeeplinkCallback withValue:[deeplink absoluteString]];
+    return self.isDeferredDeeplinkOpeningEnabled;
+}
 
+- (void)adjustSkanUpdatedWithConversionData:(NSDictionary<NSString *, NSString *> *)data {
     NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
-    [self addValueOrEmpty:sessionFailureResponseData.message forKey:@"message" toDictionary:dictionary];
-    [self addValueOrEmpty:sessionFailureResponseData.timeStamp forKey:@"timestamp" toDictionary:dictionary];
-    [self addValueOrEmpty:sessionFailureResponseData.adid forKey:@"adid" toDictionary:dictionary];
-    [self addValueOrEmpty:(sessionFailureResponseData.willRetry ? @"true" : @"false") forKey:@"willRetry" toDictionary:dictionary];
-    if (sessionFailureResponseData.jsonResponse != nil) {
-        NSData *dataJsonResponse = [NSJSONSerialization dataWithJSONObject:sessionFailureResponseData.jsonResponse options:0 error:nil];
-        NSString *stringJsonResponse = [[NSString alloc] initWithBytes:[dataJsonResponse bytes]
-                                                                length:[dataJsonResponse length]
-                                                              encoding:NSUTF8StringEncoding];
-        [dictionary setObject:stringJsonResponse forKey:@"jsonResponse"];
+    [TiAdjustModuleDelegate addValueOrEmpty:data[@"conversion_value"] withKey:@"conversionValue" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:data[@"coarse_value"] withKey:@"coarseValue" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:data[@"lock_window"] withKey:@"lockWindow" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:data[@"error"] withKey:@"error" toDictionary:dictionary];
+    [TiAdjustModuleDelegate call:self.skanUpdatedCallback withValue:dictionary];
+}
+
+- (void)adjustRemoteTriggerReceived:(ADJRemoteTrigger *)remoteTrigger {
+    if (remoteTrigger == nil) {
+        return;
     }
-
-    NSArray *array = [NSArray arrayWithObjects:dictionary, nil];
-    [self.adjustModule.jsSessionFailureCallback call:array thisObject:nil];
+    NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:remoteTrigger.label withKey:@"label" toDictionary:dictionary];
+    [dictionary setObject:(remoteTrigger.payload != nil ? [TiAdjustModuleDelegate jsonStringFromObject:remoteTrigger.payload] : @"{}")
+                   forKey:@"payloadJson"];
+    [TiAdjustModuleDelegate call:self.remoteTriggerCallback withValue:dictionary];
 }
 
-- (BOOL)adjustDeeplinkResponseWannabe:(NSURL *)deeplink {
-    NSString *path = [deeplink absoluteString];
-    NSArray *array = [NSArray arrayWithObjects:@{@"uri": path}, nil];
-    [self.adjustModule.jsDeferredDeeplinkCallback call:array thisObject:nil];
-    return _shouldLaunchDeferredDeeplink;
+- (void)adjustThirdPartySharingSettingsChanged:(ADJThirdPartySharingResult *)thirdPartySharingResult {
+    NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:thirdPartySharingResult.thirdPartySharingSettingsJson
+                                    withKey:@"thirdPartySharingSettingsJson"
+                               toDictionary:dictionary];
+    [TiAdjustModuleDelegate call:self.thirdPartySharingSettingsChangedCallback withValue:dictionary];
 }
 
-- (void)swizzleCallbackMethod:(SEL)originalSelector
-                   withMethod:(SEL)swizzledSelector {
-    Class class = [self class];
-    Method originalMethod = class_getInstanceMethod(class, originalSelector);
-    Method swizzledMethod = class_getInstanceMethod(class, swizzledSelector);
+#pragma mark - Helpers
 
-    BOOL didAddMethod = class_addMethod(class,
-                                        originalSelector,
-                                        method_getImplementation(swizzledMethod),
-                                        method_getTypeEncoding(swizzledMethod));
-    if (didAddMethod) {
-        class_replaceMethod(class,
-                            swizzledSelector,
-                            method_getImplementation(originalMethod),
-                            method_getTypeEncoding(originalMethod));
-    } else {
-        method_exchangeImplementations(originalMethod, swizzledMethod);
+// The native SDK calls back on its own queues; JavaScript has to be called on the main thread.
++ (void)call:(KrollCallback *)callback withValue:(id)value {
+    if (callback == nil || ![callback isKindOfClass:[KrollCallback class]]) {
+        return;
     }
+    id argument = value != nil ? value : [NSNull null];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [callback call:@[argument] thisObject:nil];
+    });
 }
 
-- (void)addValueOrEmpty:(NSObject *)value
-                 forKey:(NSString *)key
-           toDictionary:(NSMutableDictionary *)dictionary {
-    if (nil != value) {
++ (NSDictionary *)dictionaryFromAttribution:(ADJAttribution *)attribution {
+    NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.trackerToken withKey:@"trackerToken" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.trackerName withKey:@"trackerName" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.network withKey:@"network" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.campaign withKey:@"campaign" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.creative withKey:@"creative" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.adgroup withKey:@"adgroup" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.clickLabel withKey:@"clickLabel" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.costType withKey:@"costType" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.costAmount withKey:@"costAmount" toDictionary:dictionary];
+    [TiAdjustModuleDelegate addValueOrEmpty:attribution.costCurrency withKey:@"costCurrency" toDictionary:dictionary];
+    if (attribution.jsonResponse != nil) {
+        [dictionary setObject:[TiAdjustModuleDelegate jsonStringFromObject:attribution.jsonResponse] forKey:@"jsonResponse"];
+    }
+    return dictionary;
+}
+
++ (NSString *)jsonStringFromObject:(id)object {
+    if (object == nil || ![NSJSONSerialization isValidJSONObject:object]) {
+        return @"";
+    }
+    NSData *data = [NSJSONSerialization dataWithJSONObject:object options:0 error:nil];
+    if (data == nil) {
+        return @"";
+    }
+    return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+}
+
++ (void)addValueOrEmpty:(id)value withKey:(NSString *)key toDictionary:(NSMutableDictionary *)dictionary {
+    if (value != nil && ![value isKindOfClass:[NSNull class]]) {
         [dictionary setObject:[NSString stringWithFormat:@"%@", value] forKey:key];
     } else {
         [dictionary setObject:@"" forKey:key];
