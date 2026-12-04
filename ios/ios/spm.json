@@ -1,0 +1,17 @@
+{
+	"dependencies": [
+		{
+			"repositoryURL": "https://github.com/adjust/ios_sdk",
+			"linkage": "host",
+			"requirement": {
+				"kind": "upToNextMinorVersion",
+				"minimumVersion": "5.8.2"
+			},
+			"products": [
+				{
+					"productName": "AdjustSdk"
+				}
+			]
+		}
+	]
+}
