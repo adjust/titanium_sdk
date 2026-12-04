@@ -26,22 +26,26 @@ function processDeeplink(url) {
 }
 
 if (OS_IOS) {
+    // app opened from a link while it was not running
+    processDeeplink(Ti.App.arguments.url);
+    // app opened from a custom URL scheme link while it was running
+    Ti.App.iOS.addEventListener('handleurl', function(e) {
+        processDeeplink(e.launchOptions.url);
+    });
+    // app opened from a universal link
     Ti.App.iOS.addEventListener('continueactivity', function(e) {
         if (e.activityType === 'NSUserActivityTypeBrowsingWeb') {
             processDeeplink(e.webpageURL);
         }
     });
-    Ti.App.addEventListener('resumed', function() {
-        processDeeplink(Ti.App.getArguments().url);
-    });
 } else if (OS_ANDROID) {
     var rootActivity = Ti.Android.rootActivity;
-    if (rootActivity) {
-        processDeeplink(rootActivity.intent && rootActivity.intent.data);
-        rootActivity.addEventListener('newintent', function(e) {
-            processDeeplink(e.intent && e.intent.data);
-        });
-    }
+    // app opened from a link while it was not running
+    processDeeplink(rootActivity.intent.data);
+    // app opened from a link while it was running
+    rootActivity.addEventListener('newintent', function(e) {
+        processDeeplink(e.intent.data);
+    });
 }
 
 // the test session starts by itself when the app is launched
