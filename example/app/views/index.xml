@@ -1,11 +1,34 @@
 <Alloy>
-	<Window class="container">
-		<Button top="10%" left="15%" width="70%" id="btnTrackSimpleEvent" onClick="btnTrackEventTapped">Track Event</Button>
-		<Button top="22%" left="15%" width="70%" id="btnEnableOfflineMode" onClick="btnEnableOfflineModeTapped">Enable Offline Mode</Button>
-		<Button top="34%" left="15%" width="70%" id="btnDisableOfflineMode" onClick="btnDisableOfflineModeTapped">Disable Offline Mode</Button>
-		<Button top="46%" left="15%" width="70%" id="btnEnableSdk" onClick="btnEnableSdkTapped">Enable SDK</Button>
-		<Button top="58%" left="15%" width="70%" id="btnDisableSdk" onClick="btnDisableSdkTapped">Disable SDK</Button>
-		<Button top="70%" left="15%" width="70%" id="btnGetIds" onClick="btnGetIdsTapped">Get IDs</Button>
-		<Button top="82%" left="15%" width="70%" id="btnIsSdkEnabled" onClick="btnIsSdkEnabledTapped">Is SDK Enabled?</Button>
+	<Window id="index">
+		<View id="appBar">
+			<Label id="appBarTitle" text="Adjust Example"/>
+		</View>
+		<ScrollView id="content">
+			<View id="iconBox">
+				<View id="bar1" class="bar"/>
+				<View id="bar2" class="bar"/>
+				<View id="bar3" class="bar"/>
+			</View>
+			<Label id="title" text="Adjust SDK Demo"/>
+			<Label id="description" text="Explore the full functionality of the Adjust SDK\nwith this example application"/>
+
+			<Label class="sectionHeader" text="Event Tracking"/>
+			<Button class="action" title="Track Simple Event" onClick="trackSimpleEvent"/>
+			<Button class="action" title="Track Revenue Event" onClick="trackRevenueEvent"/>
+			<Button class="action" title="Track Callback Event" onClick="trackCallbackEvent"/>
+			<Button class="action" title="Track Partner Event" onClick="trackPartnerEvent"/>
+
+			<Label class="sectionHeader" text="Device Information"/>
+			<Button class="action" title="Get Google AdId" onClick="getGoogleAdId"/>
+			<Button class="action" title="Get Adjust Identifier" onClick="getAdjustIdentifier"/>
+			<Button class="action" title="Get IDFA" onClick="getIdfa"/>
+			<Button class="action" title="Get Attribution" onClick="getAttribution"/>
+
+			<Label class="sectionHeader" text="SDK Control"/>
+			<Button id="toggleSdk" class="action" title="Toggle SDK" onClick="toggleSdk"/>
+			<Button class="action" title="Is Enabled?" onClick="checkIfSdkEnabled"/>
+			<Button id="toggleOfflineMode" class="action" title="Enable Offline Mode" onClick="toggleOfflineMode"/>
+			<View id="bottomSpace"/>
+		</ScrollView>
 	</Window>
 </Alloy>
