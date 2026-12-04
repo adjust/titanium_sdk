@@ -7,7 +7,7 @@
 //
 
 #import <Foundation/Foundation.h>
-#import "ATLUtilNetworking.h"
+#import "ATLNetworking.h"
 #import "ATLBlockingQueue.h"
 
 @protocol AdjustCommandDelegate <NSObject>
@@ -29,10 +29,6 @@
 
 - (ATLBlockingQueue *)waitControlQueue;
 
-- (id)initWithBaseUrl:(NSString *)baseUrl
-        andControlUrl:(NSString *)controlUrl
-   andCommandDelegate:(NSObject<AdjustCommandDelegate> *)commandDelegate;
-
 - (void)addTest:(NSString *)testName;
 
 - (void)addTestDirectory:(NSString *)testDirectory;
@@ -46,6 +42,8 @@
 - (void)addInfoToSend:(NSString *)key
                 value:(NSString *)value;
 
+- (void)setInfoToSend:(NSDictionary<NSString *, NSString *> *)info;
+
 - (void)sendInfoToServer:(NSString *)basePath;
 
 - (void)signalEndWaitWithReason:(NSString *)reason;
@@ -57,7 +55,4 @@
 + (ATLTestLibrary *)testLibraryWithBaseUrl:(NSString *)baseUrl
                              andControlUrl:(NSString *)controlUrl
                         andCommandDelegate:(NSObject<AdjustCommandDelegate> *)commandDelegate;
-
-+ (NSURL *)baseUrl;
-
 @end
