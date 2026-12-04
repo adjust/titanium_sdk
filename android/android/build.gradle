@@ -1,5 +1,4 @@
 
 dependencies {
-	// Add the module's library dependencies here.
-	// See:  https://developer.android.com/studio/build/dependencies
+	implementation 'com.adjust.sdk:adjust-android:5.8.1'
 }

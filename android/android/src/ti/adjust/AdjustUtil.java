@@ -2,137 +2,195 @@
 //  AdjustUtil.java
 //  Adjust SDK
 //
-//  Created by Uglješa Erceg (@uerceg) on 18th May 2017.
-//  Copyright © 2017-2019 Adjust GmbH. All rights reserved.
+//  Created by Uglješa Erceg (@ugi) on 18th May 2017.
+//  Copyright © 2017-Present Adjust GmbH. All rights reserved.
 //
 
 package ti.adjust;
 
 import java.util.Map;
-import android.net.Uri;
 import java.util.HashMap;
+import org.appcelerator.kroll.KrollDict;
+import org.appcelerator.kroll.KrollFunction;
 import com.adjust.sdk.*;
 
-final class AdjustUtil {
-    private static final String ATTRIBUTION_TRACKER_TOKEN = "trackerToken";
-    private static final String ATTRIBUTION_TRACKER_NAME = "trackerName";
-    private static final String ATTRIBUTION_NETWORK = "network";
-    private static final String ATTRIBUTION_CAMPAIGN = "campaign";
-    private static final String ATTRIBUTION_ADGROUP = "adgroup";
-    private static final String ATTRIBUTION_CREATIVE = "creative";
-    private static final String ATTRIBUTION_CLICK_LABEL = "clickLabel";
-    private static final String ATTRIBUTION_ADID = "adid";
+public class AdjustUtil {
+    // values coming from JavaScript
 
-    private static final String EVENT_SUCCESS_MESSAGE = "message";
-    private static final String EVENT_SUCCESS_TIMESTAMP = "timestamp";
-    private static final String EVENT_SUCCESS_ADID = "adid";
-    private static final String EVENT_SUCCESS_EVENT_TOKEN = "eventToken";
-    private static final String EVENT_SUCCESS_CALLBACK_ID = "callbackId";
-    private static final String EVENT_SUCCESS_JSON_RESPONSE = "jsonResponse";
-
-    private static final String EVENT_FAILURE_MESSAGE = "message";
-    private static final String EVENT_FAILURE_TIMESTAMP = "timestamp";
-    private static final String EVENT_FAILURE_ADID = "adid";
-    private static final String EVENT_FAILURE_EVENT_TOKEN = "eventToken";
-    private static final String EVENT_FAILURE_CALLBACK_ID = "callbackId";
-    private static final String EVENT_FAILURE_WILL_RETRY = "willRetry";
-    private static final String EVENT_FAILURE_JSON_RESPONSE = "jsonResponse";
-
-    private static final String SESSION_SUCCESS_MESSAGE = "message";
-    private static final String SESSION_SUCCESS_TIMESTAMP = "timestamp";
-    private static final String SESSION_SUCCESS_ADID = "adid";
-    private static final String SESSION_SUCCESS_JSON_RESPONSE = "jsonResponse";
-
-    private static final String SESSION_FAILURE_MESSAGE = "message";
-    private static final String SESSION_FAILURE_TIMESTAMP = "timestamp";
-    private static final String SESSION_FAILURE_ADID = "adid";
-    private static final String SESSION_FAILURE_WILL_RETRY = "willRetry";
-    private static final String SESSION_FAILURE_JSON_RESPONSE = "jsonResponse";
-
-    private static final String DEEPLINK_URI = "uri";
-
-    public static Map<String, String> attributionToMap(AdjustAttribution attribution) {
-        HashMap<String, String> map = new HashMap<String, String>();
-        if (null == attribution) {
-            return map;
+    public static boolean isFieldValid(Object field) {
+        if (field == null) {
+            return false;
         }
-
-        map.put(ATTRIBUTION_TRACKER_TOKEN, null != attribution.trackerToken ? attribution.trackerToken : "");
-        map.put(ATTRIBUTION_TRACKER_NAME, null != attribution.trackerName ? attribution.trackerName : "");
-        map.put(ATTRIBUTION_NETWORK, null != attribution.network ? attribution.network : "");
-        map.put(ATTRIBUTION_CAMPAIGN, null != attribution.campaign ? attribution.campaign : "");
-        map.put(ATTRIBUTION_ADGROUP, null != attribution.adgroup ? attribution.adgroup : "");
-        map.put(ATTRIBUTION_CREATIVE, null != attribution.creative ? attribution.creative : "");
-        map.put(ATTRIBUTION_CLICK_LABEL, null != attribution.clickLabel ? attribution.clickLabel : "");
-        map.put(ATTRIBUTION_ADID, null != attribution.adid ? attribution.adid : "");
-        return map;
+        String value = field.toString();
+        return !value.isEmpty() && !value.equals("null") && !value.equals("undefined");
     }
 
-    public static Map<String, String> eventSuccessToMap(AdjustEventSuccess eventSuccess) {
-        HashMap<String, String> map = new HashMap<String, String>();
-        if (null == eventSuccess) {
-            return map;
+    public static String getString(Map<String, Object> map, String key) {
+        if (map == null || !map.containsKey(key)) {
+            return null;
         }
-
-        map.put(EVENT_SUCCESS_MESSAGE, null != eventSuccess.message ? eventSuccess.message : "");
-        map.put(EVENT_SUCCESS_TIMESTAMP, null != eventSuccess.timestamp ? eventSuccess.timestamp : "");
-        map.put(EVENT_SUCCESS_ADID, null != eventSuccess.adid ? eventSuccess.adid : "");
-        map.put(EVENT_SUCCESS_EVENT_TOKEN, null != eventSuccess.eventToken ? eventSuccess.eventToken : "");
-        map.put(EVENT_SUCCESS_CALLBACK_ID, null != eventSuccess.callbackId ? eventSuccess.callbackId : "");
-        map.put(EVENT_SUCCESS_JSON_RESPONSE, null != eventSuccess.jsonResponse ? eventSuccess.jsonResponse.toString() : "");
-        return map;
+        Object value = map.get(key);
+        return isFieldValid(value) ? value.toString() : null;
     }
 
-    public static Map<String, String> eventFailureToMap(AdjustEventFailure eventFailure) {
-        HashMap<String, String> map = new HashMap<String, String>();
-        if (null == eventFailure) {
-            return map;
+    public static Boolean getBoolean(Map<String, Object> map, String key) {
+        String value = getString(map, key);
+        if (value == null) {
+            return null;
         }
-
-        map.put(EVENT_FAILURE_MESSAGE, null != eventFailure.message ? eventFailure.message : "");
-        map.put(EVENT_FAILURE_TIMESTAMP, null != eventFailure.timestamp ? eventFailure.timestamp : "");
-        map.put(EVENT_FAILURE_ADID, null != eventFailure.adid ? eventFailure.adid : "");
-        map.put(EVENT_FAILURE_EVENT_TOKEN, null != eventFailure.eventToken ? eventFailure.eventToken : "");
-        map.put(EVENT_FAILURE_WILL_RETRY, eventFailure.willRetry ? "true" : "false");
-        map.put(EVENT_FAILURE_CALLBACK_ID, null != eventFailure.callbackId ? eventFailure.callbackId : "");
-        map.put(EVENT_FAILURE_JSON_RESPONSE, null != eventFailure.jsonResponse ? eventFailure.jsonResponse.toString() : "");
-        return map;
+        return Boolean.parseBoolean(value);
     }
 
-    public static Map<String, String> sessionSuccessToMap(AdjustSessionSuccess sessionSuccess) {
-        HashMap<String, String> map = new HashMap<String, String>();
-        if (null == sessionSuccess) {
-            return map;
-        }
-
-        map.put(SESSION_SUCCESS_MESSAGE, null != sessionSuccess.message ? sessionSuccess.message : "");
-        map.put(SESSION_SUCCESS_TIMESTAMP, null != sessionSuccess.timestamp ? sessionSuccess.timestamp : "");
-        map.put(SESSION_SUCCESS_ADID, null != sessionSuccess.adid ? sessionSuccess.adid : "");
-        map.put(SESSION_SUCCESS_JSON_RESPONSE, null != sessionSuccess.jsonResponse ? sessionSuccess.jsonResponse.toString() : "");
-        return map;
+    public static boolean isTrue(Map<String, Object> map, String key) {
+        Boolean value = getBoolean(map, key);
+        return value != null && value;
     }
 
-    public static Map<String, String> sessionFailureToMap(AdjustSessionFailure sessionFailure) {
-        HashMap<String, String> map = new HashMap<String, String>();
-        if (null == sessionFailure) {
-            return map;
-        }
-
-        map.put(SESSION_FAILURE_MESSAGE, null != sessionFailure.message ? sessionFailure.message : "");
-        map.put(SESSION_FAILURE_TIMESTAMP, null != sessionFailure.timestamp ? sessionFailure.timestamp : "");
-        map.put(SESSION_FAILURE_ADID, null != sessionFailure.adid ? sessionFailure.adid : "");
-        map.put(SESSION_FAILURE_WILL_RETRY, sessionFailure.willRetry ? "true" : "false");
-        map.put(SESSION_FAILURE_JSON_RESPONSE, null != sessionFailure.jsonResponse ? sessionFailure.jsonResponse.toString() : "");
-        return map;
+    public static boolean isFalse(Map<String, Object> map, String key) {
+        Boolean value = getBoolean(map, key);
+        return value != null && !value;
     }
 
-    public static Map<String, String> deferredDeeplinkToMap(Uri uri) {
-        HashMap<String, String> map = new HashMap<String, String>();
-        if (null == uri) {
-            return map;
+    public static Double getDouble(Map<String, Object> map, String key) {
+        String value = getString(map, key);
+        if (value == null) {
+            return null;
         }
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
 
-        map.put(DEEPLINK_URI, uri.toString());
-        return map;
+    public static Long getLong(Map<String, Object> map, String key) {
+        Double value = getDouble(map, key);
+        return value != null ? value.longValue() : null;
+    }
+
+    public static Integer getInteger(Map<String, Object> map, String key) {
+        Double value = getDouble(map, key);
+        return value != null ? value.intValue() : null;
+    }
+
+    public static Object[] getArray(Map<String, Object> map, String key) {
+        if (map == null || !map.containsKey(key)) {
+            return null;
+        }
+        Object value = map.get(key);
+        return value instanceof Object[] ? (Object[]) value : null;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> getMap(Map<String, Object> map, String key) {
+        if (map == null || !map.containsKey(key)) {
+            return null;
+        }
+        Object value = map.get(key);
+        return value instanceof Map ? (Map<String, Object>) value : null;
+    }
+
+    public static KrollFunction getFunction(Map<String, Object> map, String key) {
+        if (map == null || !map.containsKey(key)) {
+            return null;
+        }
+        Object value = map.get(key);
+        return value instanceof KrollFunction ? (KrollFunction) value : null;
+    }
+
+    // items of parameter lists, which keep their text as it is
+    public static String toStringOrNull(Object value) {
+        return value != null ? value.toString() : null;
+    }
+
+    // values going to JavaScript
+
+    private static void addValueOrEmpty(Map<String, Object> map, String key, Object value) {
+        map.put(key, value != null ? value.toString() : "");
+    }
+
+    public static KrollDict attributionToDict(AdjustAttribution attribution) {
+        KrollDict dict = new KrollDict();
+        addValueOrEmpty(dict, "trackerToken", attribution.trackerToken);
+        addValueOrEmpty(dict, "trackerName", attribution.trackerName);
+        addValueOrEmpty(dict, "network", attribution.network);
+        addValueOrEmpty(dict, "campaign", attribution.campaign);
+        addValueOrEmpty(dict, "adgroup", attribution.adgroup);
+        addValueOrEmpty(dict, "creative", attribution.creative);
+        addValueOrEmpty(dict, "clickLabel", attribution.clickLabel);
+        addValueOrEmpty(dict, "costType", attribution.costType);
+        addValueOrEmpty(dict, "costAmount",
+            attribution.costAmount != null && !attribution.costAmount.isNaN() ? attribution.costAmount.toString() : null);
+        addValueOrEmpty(dict, "costCurrency", attribution.costCurrency);
+        addValueOrEmpty(dict, "fbInstallReferrer", attribution.fbInstallReferrer);
+        addValueOrEmpty(dict, "jsonResponse", attribution.jsonResponse);
+        return dict;
+    }
+
+    public static KrollDict eventSuccessToDict(AdjustEventSuccess event) {
+        KrollDict dict = new KrollDict();
+        addValueOrEmpty(dict, "message", event.message);
+        addValueOrEmpty(dict, "timestamp", event.timestamp);
+        addValueOrEmpty(dict, "adid", event.adid);
+        addValueOrEmpty(dict, "eventToken", event.eventToken);
+        addValueOrEmpty(dict, "callbackId", event.callbackId);
+        addValueOrEmpty(dict, "jsonResponse", event.jsonResponse);
+        return dict;
+    }
+
+    public static KrollDict eventFailureToDict(AdjustEventFailure event) {
+        KrollDict dict = new KrollDict();
+        addValueOrEmpty(dict, "message", event.message);
+        addValueOrEmpty(dict, "timestamp", event.timestamp);
+        addValueOrEmpty(dict, "adid", event.adid);
+        addValueOrEmpty(dict, "eventToken", event.eventToken);
+        addValueOrEmpty(dict, "callbackId", event.callbackId);
+        addValueOrEmpty(dict, "willRetry", event.willRetry ? "true" : "false");
+        addValueOrEmpty(dict, "jsonResponse", event.jsonResponse);
+        return dict;
+    }
+
+    public static KrollDict sessionSuccessToDict(AdjustSessionSuccess session) {
+        KrollDict dict = new KrollDict();
+        addValueOrEmpty(dict, "message", session.message);
+        addValueOrEmpty(dict, "timestamp", session.timestamp);
+        addValueOrEmpty(dict, "adid", session.adid);
+        addValueOrEmpty(dict, "jsonResponse", session.jsonResponse);
+        return dict;
+    }
+
+    public static KrollDict sessionFailureToDict(AdjustSessionFailure session) {
+        KrollDict dict = new KrollDict();
+        addValueOrEmpty(dict, "message", session.message);
+        addValueOrEmpty(dict, "timestamp", session.timestamp);
+        addValueOrEmpty(dict, "adid", session.adid);
+        addValueOrEmpty(dict, "willRetry", session.willRetry ? "true" : "false");
+        addValueOrEmpty(dict, "jsonResponse", session.jsonResponse);
+        return dict;
+    }
+
+    public static KrollDict verificationResultToDict(AdjustPurchaseVerificationResult result) {
+        KrollDict dict = new KrollDict();
+        if (result == null) {
+            return dict;
+        }
+        addValueOrEmpty(dict, "code", String.valueOf(result.getCode()));
+        addValueOrEmpty(dict, "verificationStatus", result.getVerificationStatus());
+        addValueOrEmpty(dict, "message", result.getMessage());
+        return dict;
+    }
+
+    public static KrollDict remoteTriggerToDict(AdjustRemoteTrigger remoteTrigger) {
+        KrollDict dict = new KrollDict();
+        dict.put("label", remoteTrigger != null && remoteTrigger.getLabel() != null ? remoteTrigger.getLabel() : "");
+        dict.put("payloadJson", remoteTrigger != null && remoteTrigger.getPayload() != null ? remoteTrigger.getPayload().toString() : "{}");
+        return dict;
+    }
+
+    public static KrollDict thirdPartySharingResultToDict(AdjustThirdPartySharingResult result) {
+        KrollDict dict = new KrollDict();
+        String settings = result != null ? result.getThirdPartySharingSettingsJson() : null;
+        dict.put("thirdPartySharingSettingsJson", settings != null ? settings : "");
+        return dict;
     }
 }
