@@ -3,16 +3,15 @@
   xmlns:ti="http://ti.appcelerator.org">
   <id>com.adjust.examples</id>
   <name>AdjustTest</name>
-  <version>4.28.0</version>
+  <version>5.8.0</version>
   <publisher>Adjust GmbH</publisher>
   <url>http://www.adjust.com</url>
   <description>Test app to test Adjust Titanium plugin.</description>
-  <copyright>Copyright (c) 2012-2019 Adjust GmbH</copyright>
+  <copyright>Copyright (c) 2012-Present Adjust GmbH</copyright>
   <icon>appicon.png</icon>
   <fullscreen>false</fullscreen>
   <navbar-hidden>false</navbar-hidden>
-  <analytics>true</analytics>
-  <guid>74066db4-70bb-46b2-9666-64b26996f842</guid>
+  <guid>6ad571d9-566c-4563-bf35-c7161da8f511</guid>
   <property name="ti.ui.defaultunit" type="string">dp</property>
   <property name="run-on-main-thread" type="bool">true</property>
   <property name="intent-filter-new-task" type="bool">true</property>
@@ -58,7 +57,6 @@
     xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- keep any custom attributes for manifest -->
     <manifest>
-      <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
       <!-- keep any custom attributes for application -->
       <application>
         <activity android:name=".AdjusttestActivity" android:label="@string/app_name" android:theme="@style/Theme.Titanium" android:launchMode="singleTask" android:configChanges="keyboardHidden|orientation|fontScale|screenSize|smallestScreenSize|screenLayout|density">
@@ -80,10 +78,6 @@
   <modules>
     <module platform="android">ti.adjust</module>
     <module platform="android">ti.adjust.test</module>
-    <!-- not supported anymore -->
-    <!-- <module platform="android">bencoding.android.tools</module> -->
-    <!-- fails to build with 9.1.0.GA for some reason -->
-    <!-- <module platform="android">ti.playservices</module> -->
     <module platform="iphone">ti.adjust</module>
     <module platform="iphone">ti.adjust.test</module>
   </modules>
@@ -92,9 +86,8 @@
     <target device="ipad">true</target>
     <target device="iphone">true</target>
   </deployment-targets>
-  <sdk-version>9.1.0.GA</sdk-version>
+  <sdk-version>14.0.1.GA</sdk-version>
   <plugins>
     <plugin version="1.0">ti.alloy</plugin>
   </plugins>
-  <property name="appc-app-id" type="string">5b600db00b7bc703e6946209</property>
 </ti:app>
