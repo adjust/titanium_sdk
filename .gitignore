@@ -70,3 +70,11 @@ android/android/libs
 test/module/android/android/libs
 android/android/java-sources.txt
 test/module/android/android/java-sources.txt
+
+# modules which the scripts install into the apps
+example/modules/
+test/app/modules/
+
+# written by the iOS module builds
+ios/ios/metadata.json
+test/module/ios/ios/metadata.json
