@@ -189,6 +189,22 @@ var Adjust = {
         AdjustNative.setExternalDeviceIdInDelay(externalDeviceId);
     },
 
+    setExternalUserId: function(externalUserId) {
+        if (typeof externalUserId !== 'string') {
+            console.log("[Adjust] External user ID is not of type string");
+            return;
+        }
+        AdjustNative.setExternalUserId(externalUserId);
+    },
+
+    getExternalUserId: function(callback) {
+        AdjustNative.getExternalUserId(callback);
+    },
+
+    removeExternalUserId: function() {
+        AdjustNative.removeExternalUserId();
+    },
+
     isEnabled: function(callback) {
         AdjustNative.isEnabled(callback);
     },
