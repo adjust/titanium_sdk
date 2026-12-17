@@ -95,6 +95,10 @@ If you're updating from the SDK v4, follow the [migration guide](MIGRATION.md).
 * [Store information](#page-store-type)
    * [Manifest metadata](#manifest-metadata)
    * [Configuration object](#configuration-object)
+* [External user ID](#page-external-user-id)
+   * [Set external user ID](#set-external-user-id)
+   * [Get external user ID](#get-external-user-id)
+   * [Remove external user ID](#remove-external-user-id)
 * [License](#license)
 
 ## <a id="page-integration"></a>Integration guide
@@ -872,7 +876,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   android_uuid     781f17d5-5048-4fae-a4e5-77b58bab62b9
   api_level        34
@@ -957,7 +961,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   environment      sandbox
   event_count      3
@@ -1005,7 +1009,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   environment      sandbox
   event_count      3
@@ -1077,7 +1081,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   callback_params  {"event_token":"g3mfiw","revenue_amount":"0.05"}
   environment      sandbox
@@ -1131,7 +1135,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   partner_params  {"product_id":"29","user_id":"835"}
   environment      sandbox
@@ -1178,7 +1182,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   environment      sandbox
   event_count      3
@@ -3201,6 +3205,50 @@ storeInfo.setStoreAppId("AppIdForTheStore");
 adjustConfig.setStoreInfo(storeInfo);
 
 Adjust.initSdk(adjustConfig);
+```
+
+## <a id="page-external-user-id"></a>External user ID
+
+An external user ID is a custom value that you can assign to a user. The Adjust SDK stores it on the device and sends it to Adjust with every package until you remove it.
+
+### <a id="set-external-user-id"></a>Set external user ID
+
+```js
+setExternalUserId(externalUserId: string): void
+```
+
+Call the `setExternalUserId` method to assign an external user ID to the user. The value can't be empty.
+
+```js
+Adjust.setExternalUserId("{Your-External-User-Id}");
+```
+
+> **Important:** Make sure this ID is **unique for each user**.
+
+### <a id="get-external-user-id"></a>Get external user ID
+
+```js
+getExternalUserId(callback: (externalUserId: string) => void): void
+```
+
+Call the `getExternalUserId` method to read the stored value. The callback gets `null` if the external user ID was never set or was removed.
+
+```js
+Adjust.getExternalUserId(function (externalUserId) {
+   // Use externalUserId value.
+});
+```
+
+### <a id="remove-external-user-id"></a>Remove external user ID
+
+```js
+removeExternalUserId(): void
+```
+
+Call the `removeExternalUserId` method to remove the stored value, for example when the user logs out.
+
+```js
+Adjust.removeExternalUserId();
 ```
 
 ## <a id="license"></a>License

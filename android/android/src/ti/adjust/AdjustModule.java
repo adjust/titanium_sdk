@@ -444,6 +444,26 @@ public class AdjustModule extends KrollModule implements
     }
 
     @Kroll.method
+    public void setExternalUserId(String externalUserId) {
+        Adjust.setExternalUserId(externalUserId, getContext());
+    }
+
+    @Kroll.method
+    public void getExternalUserId(final KrollFunction callback) {
+        Adjust.getExternalUserId(getContext(), new OnExternalUserIdReadListener() {
+            @Override
+            public void onExternalUserIdRead(String externalUserId) {
+                callback(callback, externalUserId);
+            }
+        });
+    }
+
+    @Kroll.method
+    public void removeExternalUserId() {
+        Adjust.removeExternalUserId(getContext());
+    }
+
+    @Kroll.method
     public void isEnabled(final KrollFunction callback) {
         Adjust.isEnabled(getContext(), new OnIsEnabledListener() {
             @Override
