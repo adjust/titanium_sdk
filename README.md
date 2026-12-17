@@ -872,7 +872,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   android_uuid     781f17d5-5048-4fae-a4e5-77b58bab62b9
   api_level        34
@@ -957,7 +957,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   environment      sandbox
   event_count      3
@@ -1005,7 +1005,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   environment      sandbox
   event_count      3
@@ -1077,7 +1077,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   callback_params  {"event_token":"g3mfiw","revenue_amount":"0.05"}
   environment      sandbox
@@ -1131,7 +1131,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   partner_params  {"product_id":"29","user_id":"835"}
   environment      sandbox
@@ -1178,7 +1178,7 @@ button.addEventListener("click", function () {
 
 ```txt
 Path:      /event
-ClientSdk: titanium5.8.0
+ClientSdk: titanium5.9.0
 Parameters:
   environment      sandbox
   event_count      3

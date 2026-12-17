@@ -258,7 +258,7 @@ var Adjust = {
     },
 
     getSdkPrefix: function() {
-        return 'titanium5.8.0';
+        return 'titanium5.9.0';
     },
 
     // ios only
