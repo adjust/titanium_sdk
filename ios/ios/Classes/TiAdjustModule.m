@@ -364,6 +364,24 @@
     [Adjust setExternalDeviceIdInDelay:[self stringValue:[self argument:args atIndex:0]]];
 }
 
+- (void)setExternalUserId:(id)args {
+    NSString *externalUserId = [self stringValue:[self argument:args atIndex:0]];
+    if (externalUserId != nil) {
+        [Adjust setExternalUserId:externalUserId];
+    }
+}
+
+- (void)getExternalUserId:(id)args {
+    KrollCallback *callback = [self callbackArgument:args atIndex:0];
+    [Adjust externalUserIdWithCompletionHandler:^(NSString * _Nullable externalUserId) {
+        [TiAdjustModuleDelegate call:callback withValue:externalUserId];
+    }];
+}
+
+- (void)removeExternalUserId:(id)args {
+    [Adjust removeExternalUserId];
+}
+
 - (void)isEnabled:(id)args {
     KrollCallback *callback = [self callbackArgument:args atIndex:0];
     [Adjust isEnabledWithCompletionHandler:^(BOOL isEnabled) {
