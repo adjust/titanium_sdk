@@ -1,3 +1,13 @@
+### Version 5.9.0 (17th December 2026)
+#### Added
+- Added support for external user ID, a custom value that you can assign to a user. You can set, read and remove it by calling the `setExternalUserId`, `getExternalUserId` and `removeExternalUserId` methods of the `Adjust` API.
+
+#### Native SDKs
+- [iOS@v5.9.0][ios_sdk_v5.9.0]
+- [Android@v5.9.0][android_sdk_v5.9.0]
+
+---
+
 ### Version 5.8.0 (4th December 2026)
 
 We're excited to release our major new SDK version (v5) for Titanium. Among many internal improvements, our spoofing protection solution is now included out of the box, reinforcing our commitment to accurate, actionable, and fraud-free data.
@@ -172,6 +182,7 @@ To update your app from the SDK v4, follow the [migration guide](MIGRATION.md).
 [ios_sdk_v4.23.2]: https://github.com/adjust/ios_sdk/tree/v4.23.2
 [ios_sdk_v4.28.0]: https://github.com/adjust/ios_sdk/tree/v4.28.0
 [ios_sdk_v5.8.2]: https://github.com/adjust/ios_sdk/tree/v5.8.2
+[ios_sdk_v5.9.0]: https://github.com/adjust/ios_sdk/tree/v5.9.0
 
 [android_sdk_v4.11.4]: https://github.com/adjust/android_sdk/tree/v4.11.4
 [android_sdk_v4.12.0]: https://github.com/adjust/android_sdk/tree/v4.12.0
@@ -184,3 +195,4 @@ To update your app from the SDK v4, follow the [migration guide](MIGRATION.md).
 [android_sdk_v4.24.1]: https://github.com/adjust/android_sdk/tree/v4.24.1
 [android_sdk_v4.27.0]: https://github.com/adjust/android_sdk/tree/v4.27.0
 [android_sdk_v5.8.1]: https://github.com/adjust/android_sdk/tree/v5.8.1
+[android_sdk_v5.9.0]: https://github.com/adjust/android_sdk/tree/v5.9.0
